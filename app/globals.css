@@ -106,3 +106,7 @@
 
 /* Mayor contraste para la etiqueta del campo de ingredientes */
 .field-label{color:#050d12!important;font-weight:900;letter-spacing:.14em;text-shadow:0 0 0 #050d12}
+
+
+/* Más contraste para la indicación sobre los ingredientes */
+.section-heading p{color:#101820!important;font-weight:800!important}
