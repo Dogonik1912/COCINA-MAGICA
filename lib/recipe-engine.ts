@@ -22,7 +22,10 @@ const aliases: Record<Exclude<Role, "unknown">, string[]> = {
   nut: ["nuez","nueces","almendra","almendras","mani","cacahuate","avellana","pistacho","chia","sesamo","semillas de girasol","semillas de zapallo"],
 };
 const classify = (value: string): Role => {
-  const v = normalize(value).replace(/^\d+[\s,.]*/, "");
+  let v = normalize(value).replace(/^\d+[\s,.]*/, "");
+  // Accept common shopping/container wording: "lata de sardinas", "sardinas en conserva", etc.
+  v = v.replace(/^(?:una?\s+)?(?:lata|latas|conserva|conservas|frasco|paquete|envase)\s+de\s+/, "");
+  v = v.replace(/\s+(?:en\s+)?(?:lata|latas|conserva|conservas|aceite|agua)$/, "");
   for (const role of Object.keys(aliases) as Exclude<Role,"unknown">[]) {
     if (aliases[role].some((a) => v === normalize(a) || v === normalize(a) + "s" || v.startsWith(normalize(a) + " "))) return role;
   }
@@ -53,6 +56,21 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const savory = food.some((x) => ["protein","vegetable","starch","dairy","legume"].includes(classify(x)));
   const out: GeneratedRecipe[] = [];
   const add = (r: GeneratedRecipe) => { if (!out.some((x) => x.name === r.name)) out.push(r); };
+
+  // Cold salads: a ready-to-eat protein (especially canned fish) combines naturally with raw vegetables.
+  const cannedFish = proteins.filter((x) => /sardin|atun|anchoa/i.test(normalize(x)) && /lata|conserv|frasco|\b\d+\b/i.test(normalize(x)));
+  const fish = proteins.filter((x) => /sardin|atun|anchoa/i.test(normalize(x)));
+  if ((cannedFish.length || fish.length) && vegetables.length >= 2) {
+    const fishName = fish[0] ?? proteins[0];
+    add(recipe(items, `Ensalada completa de ${fishName} con vegetales frescos`, "Almuerzo", 15, "Muy fácil", "🥗", "green",
+      [
+        "Abrí la lata o envase y escurrí el pescado. Si el pescado no viene cocido o listo para consumir, cocinalo completamente antes de usarlo.",
+        "Lavá muy bien el pepino, el tomate y la zanahoria. Cortá el pepino y el tomate en cubos; rallá o cortá fina la zanahoria.",
+        "Cortá la cebolla bien fina. Si su sabor es muy intenso, enjuagala brevemente y escurrila.",
+        "Colocá los vegetales en una ensaladera, agregá las sardinas en trozos y mezclá con cuidado para no desarmarlas.",
+        "Serví fresca. Usá sal, aceite, limón o vinagre solamente si los tenés; son opcionales y no forman parte de los ingredientes obligatorios."
+      ]));
+  }
 
   // Main dishes: choose a technique that can use the whole supplied savory basket.
   if (savory && proteins.length && vegetables.length) {
