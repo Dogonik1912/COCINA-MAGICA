@@ -45,7 +45,6 @@ function recipe(items: string[], name: string, category: string, time: number, l
 export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const items = [...new Map(input.map((s) => s.trim()).filter(Boolean).map((s) => [normalize(s), s])).values()];
   if (!items.length) return [];
-  const roles = items.map(classify);
   
   const proteins = select(items, "protein"), vegetables = select(items, "vegetable");
   const fruits = select(items, "fruit"), starches = select(items, "starch");
@@ -96,11 +95,27 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   }
 
   // Desserts and drinks.
+  if (fruits.length && proteins.some((x) => /jamon|panceta/i.test(normalize(x))) && fruits.length === 1) {
+    add(recipe(items, "Fruta fresca con fiambre", "Entradas", 10, "Muy fácil", "🍈", "peach",
+      ["Enfriá la fruta y cortala en gajos o cubos.", "Cortá el fiambre en fetas finas o tiras y combiná con la fruta.", "Serví enseguida; mantené refrigerado hasta el momento de servir."]));
+  }
   if (fruits.length && (dairy.length || sweets.length || nuts.length)) {
     add(recipe(items, "Postre de frutas con crema o yogur", "Postres", 15, "Fácil", "🍓", "peach",
       ["Lavá y cortá las frutas en trozos del mismo tamaño.", "Prepará el lácteo de tu lista y mezclá con el endulzante si lo ingresaste.", "Distribuí las frutas, agregá los frutos secos y serví frío."]));
     if (dairy.length) add(recipe(items, "Batido de frutas", "Bebidas", 8, "Muy fácil", "🥤", "yellow",
       ["Lavá, pelá y cortá las frutas.", "Colocá las frutas y los lácteos en una licuadora. Agregá hielo o agua solo si están disponibles.", "Procesá hasta lograr una bebida homogénea. Serví enseguida."]));
+  }
+  if (fruits.length && select(items, "liquid").length) {
+    add(recipe(items, "Jugo o bebida frutal", "Bebidas", 8, "Muy fácil", "🥤", "yellow",
+      ["Lavá, pelá y cortá las frutas.", "Procesá o exprimí con el líquido que ingresaste hasta lograr la textura deseada.", "Colá si preferís una bebida más ligera y serví fría."]));
+  }
+  if (proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && select(items, "liquid").some((x) => /vino/i.test(normalize(x))) && sweets.length) {
+    add(recipe(items, "Ponche cocido de huevo", "Bebidas", 20, "Intermedio", "🥂", "yellow",
+      ["Batí los huevos con el endulzante hasta integrar.", "Agregá el vino de a poco mientras mezclás.", "Cociná a baño María, revolviendo constantemente, hasta que toda la preparación alcance 71 °C. No consumas huevo crudo.", "Serví tibio o enfriá rápidamente y refrigerá."]));
+  }
+  if (dairy.length && sweets.some((x) => /cacao|chocolate/i.test(normalize(x)))) {
+    add(recipe(items, "Bebida de chocolate", "Bebidas", 10, "Muy fácil", "☕", "yellow",
+      ["Calentá la leche a fuego bajo sin dejar que hierva fuerte.", "Agregá el cacao o chocolate y el endulzante de tu lista.", "Revolvé hasta disolver y serví caliente o enfriá para servir con hielo si está disponible."]));
   }
   if (fruits.length >= 2 && !savory) {
     add(recipe(items, "Ensalada fresca de frutas", "Postres", 12, "Muy fácil", "🍇", "peach",
@@ -113,6 +128,18 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   if (starches.some((x) => /harina/i.test(normalize(x))) && proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && (dairy.length || sweets.length)) {
     add(recipe(items, "Panqueques caseros", "Desayuno", 25, "Intermedio", "🥞", "yellow",
       ["Mezclá la harina con los huevos y los lácteos o líquidos de tu lista hasta obtener una masa lisa.", "Dejá reposar la mezcla unos minutos para hidratar la harina.", "Cociná porciones finas en sartén caliente, girando cuando aparezcan burbujas y los bordes se despeguen.", "Serví con los ingredientes dulces o salados que hayas ingresado."]));
+  }
+  if (starches.some((x) => /harina/i.test(normalize(x))) && proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && sweets.length && !dairy.length) {
+    add(recipe(items, "Galletas caseras", "Postres", 35, "Intermedio", "🍪", "peach",
+      ["Mezclá la harina con el endulzante y los huevos hasta formar una masa que se pueda manipular.", "Formá pequeñas porciones y acomodalas separadas en una placa.", "Horneá a 175 °C hasta que los bordes estén firmes y apenas dorados. Dejá enfriar antes de mover."]));
+  }
+  if (vegetables.length && !proteins.length && !starches.length && !legumes.length) {
+    add(recipe(items, "Verduras asadas", "Cena", 30, "Fácil", "🥕", "green",
+      ["Lavá y cortá las verduras en piezas de tamaño similar.", "Distribuí en una fuente y agregá los condimentos o el aceite que hayas incluido.", "Horneá a 200 °C hasta que estén tiernas y doradas, girándolas a mitad de cocción."]));
+  }
+  if (proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && proteins.length === 1 && !vegetables.length && !starches.length && !dairy.length) {
+    add(recipe(items, "Huevos cocidos o revueltos", "Desayuno", 10, "Muy fácil", "🍳", "yellow",
+      ["Elegí la textura: para revueltos, batí y cociná a fuego bajo en sartén; para huevos duros, cociná en agua hirviendo suave durante 9 a 11 minutos.", "Asegurate de que el huevo quede completamente cocido.", "Serví con los condimentos que hayas ingresado."]));
   }
   if (fruits.length && !savory && !dairy.length && !starches.length) {
     add(recipe(items, "Fruta fresca preparada", "Merienda", 8, "Muy fácil", "🍉", "peach",
