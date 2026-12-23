@@ -45,7 +45,7 @@ export default function Home() {
     return { ...r, matched: matched.length, missing };
   }).filter((r) => items.length === 0 || r.matched > 0)
     .filter((r) => category === "Todas" || r.category === category)
-    .filter((r) => !onlyAvailable || r.missing.length === 0)
+    .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
     .sort((a, b) => b.matched - a.matched || a.time - b.time), [items, category, onlyAvailable]);
 
   const toggleFavorite = (id: number) => setFavorites((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
