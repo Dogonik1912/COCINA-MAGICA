@@ -82,20 +82,103 @@ export default function Home() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const addIngredient = (value: string) => {
-    const clean = value.trim().replace(/[,;]+$/, "");
-    if (!clean) return;
-    if (!items.some((x) => normalize(x) === normalize(clean))) setItems((old) => [...old, clean]);
+    const incoming = value.split(/[,;\\n]+/).map((part) => part.trim().replace(/^[•\\-]+|[,;]+$/g, "").trim()).filter(Boolean);
+    if (incoming.length) setItems((old) => {
+      const next = [...old];
+      for (const clean of incoming) {
+        if (!next.some((x) => normalize(x) === normalize(clean))) next.push(clean);
+      }
+      return next;
+    });
     setEntry("");
   };
-  const results = useMemo(() => recipes.map((r) => {
-    const matched = r.ingredients.filter((i) => items.some((x) => normalize(x).includes(normalize(i)) || normalize(i).includes(normalize(x))));
-    const missing = r.ingredients.filter((i) => !matched.includes(i));
-    return { ...r, matched: matched.length, missing };
-  }).filter((r) => items.length === 0 || r.matched > 0)
-    .filter((r) => category === "Todas" || r.category === category)
-    .filter((r) => level === "Todos" || r.level === level)
-    .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
-    .sort((a, b) => b.matched - a.matched || a.time - b.time), [items, category, level, onlyAvailable]);
+
+  const generatedRecipe = useMemo((): Recipe | null => {
+    if (!items.length) return null;
+    const words = items.map(normalize);
+    const has = (...terms: string[]) => words.some((item) => terms.some((term) => item.includes(normalize(term))));
+    const sweet = has("banana", "manzana", "pera", "durazno", "frutilla", "azucar", "miel", "chocolate", "dulce") && !has("carne", "pollo", "pescado", "salchicha");
+    const starch = has("arroz", "fideo", "pasta", "harina", "papa", "lenteja", "poroto", "maiz");
+    const protein = has("pollo", "carne", "pescado", "atun", "huevo", "salchicha", "chorizo", "tofu");
+    const greens = has("lechuga", "tomate", "zanahoria", "pepino", "rucula", "espinaca", "acelga");
+    let name = "Salteado casero a tu manera";
+    let categoryName = "Cena";
+    let emoji = "🥘";
+    let steps = [
+      "Prepará tus ingredientes: lavá las verduras y frutas, pelá lo que corresponda y cortá todo en trozos parejos.",
+      "Calentá una sartén u olla con un poquito de aceite o agua. Empezá por los ingredientes más firmes y cocinalos unos minutos.",
+      "Agregá los ingredientes más tiernos y mezclá. Si la preparación queda seca, incorporá pequeños chorritos de agua.",
+      "Si agregaste carne, pollo o pescado crudos, cocinalos completamente antes de servir. Si usás huevo, cocinalo hasta que esté firme.",
+      "Condimentá a gusto, probá y ajustá la preparación. Serví caliente y disfrutá tu receta hecha con lo que tenés."
+    ];
+    if (sweet) {
+      name = "Postre casero con lo que tenés";
+      categoryName = "Postres";
+      emoji = "🍎";
+      steps = [
+        "Lavá y prepará las frutas. Pelalas si hace falta y cortalas en trozos parejos.",
+        "Colocá todo en un recipiente. Sumá los ingredientes dulces que elegiste y mezclá suavemente.",
+        "Si incluiste ingredientes que necesitan cocción (como harina o huevo), cocinalos bien en una preparación adecuada; no consumas harina ni huevo crudos.",
+        "Podés servirlo fresco o cocinar la fruta en una olla a fuego bajo con un chorrito de agua hasta que esté tierna.",
+        "Dejá entibiar o enfriar, probá y ajustá el dulzor. ¡Tu postre está listo!"
+      ];
+    } else if (starch) {
+      name = "Plato completo con tus ingredientes";
+      categoryName = "Almuerzo";
+      emoji = "🍲";
+      steps = [
+        "Lavá y cortá las verduras. Separá los ingredientes según el tiempo de cocción que necesiten.",
+        "Si elegiste arroz, fideos o legumbres, cocinalos por separado siguiendo las instrucciones del envase.",
+        "En una olla o sartén, calentá un poco de aceite o agua y cociná primero los ingredientes más firmes.",
+        "Agregá los ingredientes más tiernos y, al final, incorporá el arroz, los fideos o las legumbres ya cocidos. Mezclá y calentá todo junto.",
+        "Si incluiste carne, pollo o pescado crudos, asegurate de que queden completamente cocidos. Condimentá a gusto y serví."
+      ];
+    } else if (greens && !protein) {
+      name = "Ensalada fresca personalizada";
+      categoryName = "Almuerzo";
+      emoji = "🥗";
+      steps = [
+        "Lavá cuidadosamente las verduras y frutas y escurrilas bien.",
+        "Cortá los ingredientes en trozos pequeños o del tamaño que prefieras.",
+        "Colocá todo en una ensaladera y mezclá suavemente.",
+        "Condimentá con aceite, limón o vinagre y sal, si tenés. Agregá los condimentos que hayas elegido.",
+        "Mezclá justo antes de servir. Si incluiste algún ingrediente que requiere cocción, cocinalo antes y dejalo enfriar."
+      ];
+    } else if (protein) {
+      name = "Salteado nutritivo personalizado";
+      categoryName = "Cena";
+      emoji = "🍳";
+    }
+    return {
+      id: -1, name, category: categoryName, time: 25, level: "Fácil",
+      ingredients: [...items], amounts: items.map(() => "A gusto"),
+      description: `Una receta creada a partir de: ${items.join(", ")}. Ajustá la preparación según los ingredientes y utensilios que tengas.`,
+      steps, emoji, color: "green"
+    };
+  }, [items]);
+
+  const customPhoto = useMemo(() => {
+    if (!items.length) return recipePhotos[8];
+    const best = recipes.map((r) => ({
+      id: r.id,
+      score: r.ingredients.filter((ingredient) => items.some((item) => normalize(item).includes(normalize(ingredient)) || normalize(ingredient).includes(normalize(item)))).length
+    })).sort((a, b) => b.score - a.score)[0];
+    return best && best.score > 0 ? recipePhotos[best.id] : recipePhotos[8];
+  }, [items]);
+
+  const results = useMemo(() => {
+    const catalog = recipes.map((r) => {
+      const matched = r.ingredients.filter((i) => items.some((x) => normalize(x).includes(normalize(i)) || normalize(i).includes(normalize(x))));
+      const missing = r.ingredients.filter((i) => !matched.includes(i));
+      return { ...r, matched: matched.length, missing };
+    }).filter((r) => items.length === 0 || r.matched > 0)
+      .filter((r) => category === "Todas" || r.category === category)
+      .filter((r) => level === "Todos" || r.level === level)
+      .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
+      .sort((a, b) => b.matched - a.matched || a.time - b.time);
+    if (!generatedRecipe) return catalog;
+    return [{ ...generatedRecipe, matched: items.length, missing: [] }, ...catalog];
+  }, [items, category, level, onlyAvailable, generatedRecipe]);
 
   const toggleFavorite = (id: number) => setFavorites((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
   const startRecipe = (r: Recipe) => { setActive(r); setStep(0); };
@@ -164,8 +247,8 @@ export default function Home() {
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Avanzado"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
-            <div className={`recipe-visual ${r.color}`}><img className="recipe-photo" src={recipePhotos[r.id]} alt={r.name} loading="lazy" /><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
-            <div className="recipe-info"><span className="recipe-category">{r.category} · {r.level}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
+            <div className={`recipe-visual ${r.color}`}><img className="recipe-photo" src={r.id === -1 ? customPhoto : recipePhotos[r.id]} alt={r.name} loading="lazy" /><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
+            <div className="recipe-info"><span className="recipe-category">{r.id === -1 ? "RECETA ARMADA CON TUS INGREDIENTES" : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id === -1 ? `${items.length} ingredientes incluidos` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id === -1 ? <small>Receta personalizada</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
         {results.length === 0 && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Probá agregar otro ingrediente o desactivá «Solo con lo que tengo» para ver recetas con algunos ingredientes extra.</p></div>}
