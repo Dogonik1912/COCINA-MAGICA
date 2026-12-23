@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Cocina Mágica | Ideas ricas con lo que tenés",
   description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa.",
-  applicationName: "Cocina Mágica",
+  applicationName: "Cocina Mágica",\n  manifest: "/manifest.webmanifest",\n  appleWebApp: { capable: true, title: "Cocina Mágica", statusBarStyle: "default" },
 };
 export const viewport: Viewport = { themeColor: "#fff8ee", width: "device-width", initialScale: 1 };
 
