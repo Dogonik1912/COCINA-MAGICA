@@ -18,13 +18,13 @@ const aliases: Record<Exclude<Role, "unknown">, string[]> = {
   legume: ["lenteja","lentejas","garbanzo","garbanzos","poroto","porotos","frijol","frijoles","soja","arvejas secas"],
   sweet: ["azucar","miel","dulce de leche","chocolate","cacao","mermelada","vainilla","canela","pasas","datiles","edulcorante"],
   seasoning: ["sal","pimienta","aceite","aceite de oliva","vinagre","oregano","comino","pimenton","aji molido","nuez moscada","romero","tomillo","perejil","albahaca","cilantro","salsa de soja","mostaza","mayonesa","caldo"],
-  liquid: ["agua","leche","jugo","zumo","vino","cerveza","caldo"],
+  liquid: ["agua","leche","jugo","zumo","vino","cerveza","caldo","cafe","te","mate"],
   nut: ["nuez","nueces","almendra","almendras","mani","cacahuate","avellana","pistacho","chia","sesamo","semillas de girasol","semillas de zapallo"],
 };
 const classify = (value: string): Role => {
   const v = normalize(value).replace(/^\d+[\s,.]*/, "");
   for (const role of Object.keys(aliases) as Exclude<Role,"unknown">[]) {
-    if (aliases[role].some((a) => v === normalize(a) || v === normalize(a) + "s")) return role;
+    if (aliases[role].some((a) => v === normalize(a) || v === normalize(a) + "s" || v.startsWith(normalize(a) + " "))) return role;
   }
   return "unknown";
 };
@@ -62,11 +62,11 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
       ["Cortá la proteína y las verduras en trozos similares; reservá por separado los ingredientes crudos.", "Dorá la proteína en una olla. Agregá las verduras más firmes y cociná unos minutos.", "Añadí agua o caldo solo si está entre tus ingredientes; si no, tapá y cociná a fuego bajo para que las verduras liberen su jugo.", "Cociná a hervor suave hasta que todo esté bien cocido y tierno. Incorporá los ingredientes delicados al final."]));
   }
   if (starches.some((x) => /arroz|quinoa|cuscus|couscous|polenta/i.test(normalize(x))) && (proteins.length || vegetables.length || legumes.length)) {
-    add(recipe(items, "Arroz o cereal salteado con vegetales", "Almuerzo", 30, "Fácil", "🍚", "yellow",
+    add(recipe(items, `${starches[0]} salteado con ${[...proteins, ...vegetables, ...legumes].join(", ")}`, "Almuerzo", 30, "Fácil", "🍚", "yellow",
       ["Cociná el arroz o cereal según las indicaciones del paquete y reservá.", "Cortá las verduras y la proteína o legumbres en trozos pequeños.", "Cociná primero la proteína hasta que esté completamente hecha; agregá después las verduras y salteá hasta tiernas.", "Incorporá el cereal cocido, mezclá con los condimentos que hayas ingresado y calentá unos minutos."]));
   }
   if (starches.some((x) => /fideos|pasta|tallarines|espagueti/i.test(normalize(x))) && (vegetables.length || proteins.length || dairy.length)) {
-    add(recipe(items, "Pasta integrada con tus ingredientes", "Almuerzo", 30, "Fácil", "🍝", "peach",
+    add(recipe(items, `${starches[0]} con ${[...proteins, ...vegetables, ...dairy].join(", ")}`, "Almuerzo", 30, "Fácil", "🍝", "peach",
       ["Herví la pasta en agua hasta que esté al dente y reservá un poco del agua de cocción.", "Cortá los ingredientes restantes en tamaños pequeños.", "Cociná primero la proteína si la hay; agregá las verduras y cociná hasta que estén tiernas.", "Incorporá la pasta y los lácteos o condimentos de tu lista. Mezclá con un poco del agua de cocción si hace falta y serví caliente."]));
   }
   if (legumes.length && (vegetables.length || proteins.length)) {
