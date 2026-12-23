@@ -102,3 +102,7 @@
 /* Mejorar legibilidad del texto principal del encabezado */
 .hero-copy p{color:#111!important;font-weight:700}
 .hero-tags,.hero-tags strong{color:#111!important;font-weight:800}
+
+
+/* Mayor contraste para la etiqueta del campo de ingredientes */
+.field-label{color:#050d12!important;font-weight:900;letter-spacing:.14em;text-shadow:0 0 0 #050d12}
