@@ -4,7 +4,8 @@ import RegisterServiceWorker from "./register-sw";
 
 const shareImage = "https://cocina-magica.vercel.app/images/cocina-magica-header.webp";
 
-export const metadata: Metadata = {\n  metadataBase: new URL("https://cocina-magica.vercel.app"),
+export const metadata: Metadata = {
+  metadataBase: new URL("https://cocina-magica.vercel.app"),
   title: "Cocina Mágica",
   description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa.",
   applicationName: "Cocina Mágica",
