@@ -97,3 +97,8 @@
 .recipe-photo{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center}
 .recipe-visual .time-tag,.recipe-visual .favorite{z-index:1}
 .hero-tags strong{font-weight:800}
+
+
+/* Mejorar legibilidad del texto principal del encabezado */
+.hero-copy p{color:#111!important;font-weight:700}
+.hero-tags,.hero-tags strong{color:#111!important;font-weight:800}
