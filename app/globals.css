@@ -17,3 +17,40 @@
 .step-progress{background:#d5e8ee}
 .secondary-button{background:#fff;color:#172b35;border-color:#65afc8}
 .modal-close{background:#fff;color:#172b35}
+
+
+/* Ajustes de contraste solicitados: controles celestes, detalles blancos y títulos negros */
+.input-card{background:#69b2ce;border-color:#4f9bb8}
+.field-label,.chips-title{color:#14232b}
+.entry-row input{background:#4f9fbd;color:#fff;border-color:#d5eef7}
+.entry-row input::placeholder{color:#f4fbff}
+.suggestion-row>span,.photo-button small,.photo-note{color:#fff}
+.suggestion{background:#4f9fbd;color:#fff;border-color:#b9e2ef}
+.photo-button{background:#4f9fbd;color:#fff;border-color:#d5eef7}
+.photo-icon{background:#d8f0f8;color:#173b4b}
+.photo-note{background:#4f9fbd}
+.chips-title span{background:#d8f0f8;color:#173b4b}
+.chip{background:#4f9fbd;color:#fff}
+.clear-button{color:#fff}
+.category,.level-chip{background:#65abc5;color:#fff;border-color:#65abc5}
+.category.active,.level-chip.selected{background:#302b25;color:#fff;border-color:#302b25}
+.available-toggle{color:#fff}
+.recipe-modal,.install-help{background:#65abc5;color:#fff;border-color:#3e8eae}
+.recipe-modal h2,.recipe-modal h3,.install-help h3,.steps-head h3{color:#101d24}
+.recipe-modal .modal-description,.install-help p,.steps-head span,.current-step p,.optional-ingredients{color:#fff}
+.modal-ingredients,.current-step{background:#438eaa;border-color:#b9e2ef}
+.modal-ingredients h3,.steps-head h3{color:#101d24}
+.modal-ingredients li{color:#fff}
+.modal-ingredients li b{color:#101d24}
+.recipe-meta span{background:#d8f0f8;color:#172b35}
+.current-step span{color:#fff}
+.step-progress{background:#c6e5ef}
+.secondary-button{background:#d8f0f8;color:#172b35;border-color:#d8f0f8}
+.modal-close{background:#d8f0f8;color:#172b35}
+
+/* En móvil la foto del encabezado debe quedar visible, no lavada por los velos */
+@media(max-width:480px){
+  .hero-photo{width:100%;height:100%;object-fit:cover;object-position:center center;opacity:1}
+  .hero:after{background:linear-gradient(90deg,rgba(255,248,238,.72) 0%,rgba(255,248,238,.34) 48%,rgba(255,248,238,.04) 100%)}
+  .hero-copy{max-width:78%;background:rgba(255,250,243,.72)}
+}
