@@ -37,6 +37,32 @@ const recipes: Recipe[] = [
   { id: 22, name: "Manzanas al horno", category: "Postres", time: 30, prepTime: 5, cookTime: 25, servings: 4, level: "Muy fácil", ingredients: ["manzana", "azúcar"], amounts: ["4 unidades", "4 cucharaditas"], extras: ["canela", "miel", "nueces"], description: "Un postre simple y calentito para aprovechar fruta que tengas en casa.", steps: ["Calentá el horno a 180 °C y lavá las manzanas.", "Retirá el centro y las semillas sin atravesar completamente la base.", "Colocá una cucharadita de azúcar en el hueco de cada manzana y agregá canela si tenés.", "Acomodalas en una fuente con un chorrito de agua en el fondo.", "Horneá entre 20 y 25 minutos, hasta que estén tiernas pero mantengan su forma. Serví tibias."], emoji: "🍎", color: "peach" },
 ];
 
+
+const recipePhotos: Record<number, string> = {
+  1: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85",
+  2: "https://images.unsplash.com/photo-1518013431117-eb1465fa5752?auto=format&fit=crop&w=900&q=85",
+  3: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
+  4: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
+  5: "https://images.unsplash.com/photo-1518013431117-eb1465fa5752?auto=format&fit=crop&w=900&q=85",
+  6: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
+  7: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=85",
+  8: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
+  9: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85",
+  10: "https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=900&q=85",
+  11: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=900&q=85",
+  12: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=85",
+  13: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=900&q=85",
+  14: "https://images.unsplash.com/photo-1604467715878-83e57e8bc129?auto=format&fit=crop&w=900&q=85",
+  15: "https://images.unsplash.com/photo-1476124369491-e7addf5db371?auto=format&fit=crop&w=900&q=85",
+  16: "https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&w=900&q=85",
+  17: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=900&q=85",
+  18: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=900&q=85",
+  19: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=85",
+  20: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85",
+  21: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85",
+  22: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=900&q=85",
+};
+
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const suggestions = ["papa", "huevo", "arroz", "fideos", "tomate", "cebolla", "queso", "pollo", "salchicha", "zanahoria", "leche", "harina", "pan", "aceite", "sal"];
 
@@ -112,7 +138,7 @@ export default function Home() {
           <span className="eyebrow"><i /> TU COCINA, TU MAGIA</span>
           <h1>¿Qué cocinamos<br/><em>hoy?</em></h1>
           <p>Contanos qué tenés en casa y te damos ideas ricas para aprovecharlo.</p>
-          <div className="hero-tags"><span>✦ Sin complicarte</span><span>✦ Sin gastar de más</span></div>
+          <div className="hero-tags"><strong>✦ Sin complicarte</strong><strong>✦ Sin gastar de más</strong></div>
         </div>
         
       </section>
@@ -138,7 +164,7 @@ export default function Home() {
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Avanzado"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
-            <div className={`recipe-visual ${r.color}`}><span className="recipe-emoji">{r.emoji}</span><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
+            <div className={`recipe-visual ${r.color}`}><img className="recipe-photo" src={recipePhotos[r.id]} alt={r.name} loading="lazy" /><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
             <div className="recipe-info"><span className="recipe-category">{r.category} · {r.level}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
