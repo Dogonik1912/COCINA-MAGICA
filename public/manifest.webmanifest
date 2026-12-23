@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Cocina Mágica",
+  "short_name": "Cocina Mágica",
+  "description": "Ideas ricas con los ingredientes que tenés en casa.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8ee",
+  "theme_color": "#fff8ee",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
