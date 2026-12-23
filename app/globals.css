@@ -110,3 +110,5 @@
 
 /* Más contraste para la indicación sobre los ingredientes */
 .section-heading p{color:#101820!important;font-weight:800!important}
+
+.recipe-photo-fallback{font-size:76px;filter:drop-shadow(0 8px 6px #4b38252a);line-height:1}
