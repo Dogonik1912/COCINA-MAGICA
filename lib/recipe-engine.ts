@@ -64,6 +64,10 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const meat = find(items, ["pollo","carne","ternera","cerdo","vaca","cordero","pescado","atun","salmon","merluza","salchicha","chorizo","jamon"]);
   const candidates: GeneratedRecipe[] = [];
   const add = (r: GeneratedRecipe | null) => { if (r && !candidates.some((x) => x.name === r.name)) candidates.push(r); };
+  // Prioritize this requested sweet-savoury pairing over generic fruit ideas.
+  const melon = find(items, ["melon"]);
+  const ham = find(items, ["jamon"]);
+  if (melon.length && ham.length) add(make(items, "Melón con jamón", "Entradas", 10, "Muy fácil", [...melon, ...ham], ["pimienta negra (opcional)"], ["Enfriá bien el melón y cortalo en gajos.", "Acomodá las fetas de jamón alrededor o sobre el melón.", "Serví enseguida como entrada fresca."], "🍈", "green"));
 
   if (fruit.length >= 2) {
     add(make(items,"Ensalada fresca de frutas","Postres",15,"Muy fácil",fruit,["jugo de naranja, limón o miel (opcionales)"],["Lavá bien las frutas y pelá las que lo necesiten.","Retirá semillas y carozos; cortá todo en trozos parejos.","Mezclá con suavidad y enfriá antes de servir."],"🍓","peach"));
@@ -74,9 +78,9 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     add(make(items,"Compota simple de fruta","Postres",20,"Fácil",[f],["agua, canela o azúcar (opcionales)"],["Cortá la fruta en cubos pequeños.","Ponela en una olla a fuego bajo con un chorrito de agua y tapá.","Cociná, revolviendo, hasta que se desarme y quede tierna. Enfriá antes de servir."],"🍑","yellow"));
   }
 
-  if (items.some((x) => norm(x).includes("melon")) && (meat.some((x) => norm(x).includes("jamon")) || fruit.length)) {
-    const melon = find(items,["melon"]); const ham = find(items,["jamon"]);
-    add(make(items,"Melón con jamón","Entradas",10,"Muy fácil",[...melon,...ham],["pimienta negra (opcional)"],["Enfriá bien el melón y cortalo en gajos.","Acomodá las fetas de jamón alrededor o sobre el melón.","Serví enseguida como entrada fresca."],"🍈","green"));
+  const citrus = find(items, ["naranja","mandarina","limon","lima","pomelo"]);
+  if (citrus.length) {
+    add(make(items, "Jugo natural exprimido", "Bebidas", 5, "Muy fácil", citrus, ["agua fría o hielo (opcionales)"], ["Lavá la fruta y cortala por la mitad.", "Exprimí y retirá las semillas.", "Serví recién hecho; agregá agua o hielo si preferís un sabor más suave."], "🍊", "yellow"));
   }
   if (egg.length && cheese.length) {
     add(make(items,"Tortilla cremosa de huevo y queso","Cena",15,"Fácil",[...egg,...cheese],["tomate o hierbas (opcionales)"],["Batí los huevos y mezclalos con el queso desmenuzado o rallado.","Volcá en una sartén antiadherente a fuego bajo.","Cociná hasta que el centro esté completamente firme y el huevo bien cocido."],"🍳","yellow"));
