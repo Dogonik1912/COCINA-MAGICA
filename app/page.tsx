@@ -94,10 +94,7 @@ export default function Home() {
     setEntry("");
   };
 
-  const generatedRecipes = useMemo((): Recipe[] => composeRecipes(items).map((recipe, index) => ({
-    ...recipe,
-    photo: recipePhotos[[22, 20][index] ?? 12],
-  })), [items]);
+  const generatedRecipes = useMemo((): Recipe[] => composeRecipes(items), [items]);
 
 
 
@@ -115,7 +112,9 @@ export default function Home() {
       .filter((r) => category === "Todas" || r.category === category)
       .filter((r) => level === "Todos" || r.level === level)
       .map((r) => ({ ...r, matched: r.ingredients.length, missing: [] }));
-    return [...personal, ...catalog];
+    // With entered ingredients, show only recipes composed from that exact basket.
+    // The fixed inspiration catalog is shown only before the user starts entering ingredients.
+    return items.length ? personal : catalog;
   }, [items, category, level, onlyAvailable, generatedRecipes]);
 
   const toggleFavorite = (id: number) => setFavorites((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
@@ -185,11 +184,11 @@ export default function Home() {
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Avanzado"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
-            <div className={`recipe-visual ${r.color}`}><img className="recipe-photo" src={r.photo ?? recipePhotos[r.id]} alt={r.name} loading="lazy" /><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
+            <div className={`recipe-visual ${r.color}`}>{(r.photo ?? recipePhotos[r.id]) ? <img className="recipe-photo" src={r.photo ?? recipePhotos[r.id]} alt={r.name} loading="lazy" /> : <span className="recipe-photo-fallback" aria-hidden="true">{r.emoji}</span>}<span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
             <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
-        {results.length === 0 && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Probá agregar otro ingrediente o desactivá «Solo con lo que tengo» para ver recetas con algunos ingredientes extra.</p></div>}
+        {results.length === 0 && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Todavía no hay una combinación culinaria coherente para todos esos ingredientes. Probá revisar la lista o sumar un ingrediente que los una.</p></div>}
       </section>
 
       {installHelp && <div className="install-help-backdrop" onClick={() => setInstallHelp(false)}><section className="install-help" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setInstallHelp(false)}>×</button><h3>Instalá Cocina Mágica</h3><p>Desde el menú de tu navegador elegí <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla principal”</b>. Si todavía no aparece esa opción, probá nuevamente cuando la página termine de cargar.</p><button className="view-recipe" onClick={() => setInstallHelp(false)}>Entendido</button></section></div>}\n      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><p>Hecho para disfrutar más el momento de cocinar.</p><span>© 2026 COCINA MÁGICA</span></footer>
