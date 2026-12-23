@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import RegisterServiceWorker from "./register-sw";
 
 export const metadata: Metadata = {
   title: "Cocina Mágica | Ideas ricas con lo que tenés",
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#fff8ee", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es-AR"><body>{children}</body></html>;
+  return <html lang="es-AR"><body><RegisterServiceWorker />{children}</body></html>;
 }
