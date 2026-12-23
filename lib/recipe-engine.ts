@@ -46,7 +46,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const items = [...new Map(input.map((s) => s.trim()).filter(Boolean).map((s) => [normalize(s), s])).values()];
   if (!items.length) return [];
   const roles = items.map(classify);
-  if (roles.some((r) => r === "unknown")) return [];
+  
   const proteins = select(items, "protein"), vegetables = select(items, "vegetable");
   const fruits = select(items, "fruit"), starches = select(items, "starch");
   const dairy = select(items, "dairy"), legumes = select(items, "legume");
@@ -62,7 +62,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     if (starches.length) add(recipe(items, "Salteado completo con guarnición", "Almuerzo", 35, "Intermedio", "🥘", "green",
       ["Prepará primero los ingredientes: cortá las verduras y la proteína en tamaños parejos. Si hay arroz, pasta o cereal, cocinalo según su envase.", "Cociná la proteína en una sartén amplia con el aceite o condimento que hayas incluido, hasta que esté completamente cocida.", "Incorporá las verduras más firmes primero y luego las más tiernas. Salteá hasta que queden cocidas pero no deshechas.", "Sumá el cereal o la pasta ya cocidos, mezclá para integrar y calentá todo. Ajustá con los condimentos de tu lista."]));
     add(recipe(items, "Guiso casero de proteína y verduras", "Cena", 55, "Intermedio", "🍲", "green",
-      ["Cortá la proteína y las verduras en trozos similares; reservá por separado los ingredientes crudos.", "D dorá la proteína en una olla. Agregá las verduras más firmes y cociná unos minutos.", "Añadí agua o caldo solo si está entre tus ingredientes; si no, tapá y cociná a fuego bajo para que las verduras liberen su jugo.", "Cociná a hervor suave hasta que todo esté bien cocido y tierno. Incorporá los ingredientes delicados al final."]));
+      ["Cortá la proteína y las verduras en trozos similares; reservá por separado los ingredientes crudos.", "Dorá la proteína en una olla. Agregá las verduras más firmes y cociná unos minutos.", "Añadí agua o caldo solo si está entre tus ingredientes; si no, tapá y cociná a fuego bajo para que las verduras liberen su jugo.", "Cociná a hervor suave hasta que todo esté bien cocido y tierno. Incorporá los ingredientes delicados al final."]));
   }
   if (starches.some((x) => /arroz|quinoa|cuscus|couscous|polenta/i.test(normalize(x))) && (proteins.length || vegetables.length || legumes.length)) {
     add(recipe(items, "Arroz o cereal salteado con vegetales", "Almuerzo", 30, "Fácil", "🍚", "yellow",
