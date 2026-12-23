@@ -1,147 +1,124 @@
 "use client";
 
 export type GeneratedRecipe = {
-  id: number;
-  name: string;
-  category: string;
-  time: number;
-  level: string;
-  ingredients: string[];
-  amounts: string[];
-  extras: string[];
-  missing: string[];
-  description: string;
-  steps: string[];
-  emoji: string;
-  color: string;
-  photo?: string;
+  id: number; name: string; category: string; time: number; level: string;
+  ingredients: string[]; amounts: string[]; extras: string[]; missing: string[];
+  description: string; steps: string[]; emoji: string; color: string; photo?: string;
 };
 
-const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-const groups: Record<string, string[]> = {
-  fruit: ["manzana","pera","banana","platano","platano","frutilla","fresa","durazno","melocoton","ciruela","uva","kiwi","naranja","mandarina","limon","lima","pomelo","anana","pina","melon","sandia","mango","papaya","palta","aguacate","cereza","arandano","frambuesa","higo","membrillo","coco","granada"],
-  vegetable: ["papa","patata","batata","boniato","zanahoria","zapallo","calabaza","zapallito","zucchini","berenjena","tomate","cebolla","ajo","morrón","pimiento","pepino","lechuga","acelga","espinaca","brocoli","coliflor","repollo","kale","rucula","esparrago","apio","remolacha","rabanito","choclo","maiz","arveja","chaucha","puerro","hinojo","jengibre","hongos","champiñon","setas"],
-  protein: ["pollo","carne","ternera","cerdo","vaca","cordero","pescado","atun","sardina","salmon","merluza","camaron","langostino","huevo","huevos","jamon","panceta","salchicha","chorizo","tofu","tempeh","seitan"],
-  grain: ["arroz","fideos","pasta","tallarines","espagueti","avena","quinoa","quinoa","polenta","cuscus","couscous","trigo","cebada","lenteja","lentejas","garbanzo","garbanzos","poroto","porotos","frijol","frijoles","maiz","harina","pan","tortilla","tapioca"],
+const normalize = (s: string) => s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim().replace(/\\s+/g, " ");
+
+type Role = "protein" | "vegetable" | "fruit" | "starch" | "dairy" | "legume" | "sweet" | "seasoning" | "liquid" | "nut" | "unknown";
+const aliases: Record<Exclude<Role, "unknown">, string[]> = {
+  protein: ["pollo","pechuga","muslo","carne","ternera","vaca","res","cerdo","bondiola","cordero","pescado","atun","sardina","salmon","merluza","camaron","langostino","mariscos","jamon","panceta","tocino","salchicha","chorizo","huevo","huevos","tofu","tempeh","seitan"],
+  vegetable: ["papa","patata","batata","boniato","zanahoria","zapallo","calabaza","zapallito","zucchini","berenjena","tomate","tomates","cebolla","cebolla de verdeo","ajo","morron","pimiento","pepino","lechuga","acelga","espinaca","brocoli","coliflor","repollo","rucula","esparrago","apio","remolacha","rabanito","choclo","maiz","arveja","chaucha","puerro","hinojo","jengibre","hongos","champinon","setas","kale"],
+  fruit: ["manzana","pera","banana","platano","frutilla","fresa","durazno","melocoton","ciruela","uva","kiwi","naranja","mandarina","limon","lima","pomelo","anana","pina","melon","sandia","mango","papaya","palta","aguacate","cereza","arandano","frambuesa","higo","membrillo","coco","granada"],
+  starch: ["arroz","fideos","pasta","tallarines","espagueti","avena","quinoa","polenta","cuscus","couscous","trigo","cebada","harina","pan","tortilla","tapioca","masa","pan rallado"],
   dairy: ["leche","queso","muzarella","mozzarella","ricota","requeson","yogur","yogurt","crema","nata","manteca","mantequilla","kefir"],
-  sweet: ["azucar","miel","dulce de leche","chocolate","cacao","mermelada","vainilla","canela","pasas","datiles"],
+  legume: ["lenteja","lentejas","garbanzo","garbanzos","poroto","porotos","frijol","frijoles","soja","arvejas secas"],
+  sweet: ["azucar","miel","dulce de leche","chocolate","cacao","mermelada","vainilla","canela","pasas","datiles","edulcorante"],
+  seasoning: ["sal","pimienta","aceite","aceite de oliva","vinagre","oregano","comino","pimenton","aji molido","nuez moscada","romero","tomillo","perejil","albahaca","cilantro","salsa de soja","mostaza","mayonesa","caldo"],
+  liquid: ["agua","leche","jugo","zumo","vino","cerveza","caldo"],
+  nut: ["nuez","nueces","almendra","almendras","mani","cacahuate","avellana","pistacho","chia","sesamo","semillas de girasol","semillas de zapallo"],
 };
+const classify = (value: string): Role => {
+  const v = normalize(value).replace(/^\\d+[\\s,.]*/, "");
+  for (const role of Object.keys(aliases) as Exclude<Role,"unknown">[]) {
+    if (aliases[role].some((a) => v === normalize(a) || v === normalize(a) + "s")) return role;
+  }
+  return "unknown";
+};
+const select = (items: string[], role: Role) => items.filter((x) => classify(x) === role);
+const has = (items: string[], ...roles: Role[]) => roles.some((r) => items.some((x) => classify(x) === r));
 
-function find(items: string[], terms: string[]) {
-  return items.filter((item) => {
-    const value = norm(item);
-    return terms.some((term) => { const candidate = norm(term); return value === candidate || value.startsWith(candidate + " ") || value.endsWith(" " + candidate) || value.includes(" " + candidate + " ") || value.startsWith(candidate + "s"); });
-  });
-}
-function group(items: string[], name: string) { return find(items, groups[name] ?? []); }
-function make(items: string[], name: string, category: string, time: number, level: string, used: string[], extras: string[], steps: string[], emoji: string, color: string, description?: string): GeneratedRecipe | null {
-  const selected = [...new Set(used)];
-  if (!selected.length) return null;
-  return {
-    id: 0, name, category, time, level, ingredients: selected, amounts: selected.map(() => "A gusto"),
-    extras, missing: [], description: description ?? `Preparación basada en: ${selected.join(", ")}. Los demás ingredientes de tu lista no se mezclan si no corresponden a esta receta.`,
-    steps, emoji, color,
-  };
+function recipe(items: string[], name: string, category: string, time: number, level: string, emoji: string, color: string, steps: string[], extras: string[] = []): GeneratedRecipe {
+  return { id: 0, name, category, time, level, ingredients: items, amounts: items.map(() => "A gusto"), extras, missing: [],
+    description: `Receta creada a partir de tus ${items.length} ingredientes. No necesita ingredientes obligatorios adicionales.`,
+    steps, emoji, color };
 }
 
-/** Local recipe composer: deterministic, transparent and independent from paid AI services. */
+/**
+ * Generador culinario local: combina familias de ingredientes y técnicas compatibles.
+ * No consulta servicios externos ni inventa ingredientes obligatorios. Si una combinación
+ * no tiene una preparación razonable dentro de las reglas conocidas, no fuerza una receta.
+ */
 export function composeRecipes(input: string[]): GeneratedRecipe[] {
-  const items = input.map((s) => s.trim()).filter(Boolean);
+  const items = [...new Map(input.map((s) => s.trim()).filter(Boolean).map((s) => [normalize(s), s])).values()];
   if (!items.length) return [];
-  const fruit = group(items, "fruit");
-  const veg = group(items, "vegetable");
-  const protein = group(items, "protein");
-  const grain = group(items, "grain");
-  const dairy = group(items, "dairy");
-  const sweet = group(items, "sweet");
-  const egg = find(items, ["huevo","huevos"]);
-  const potato = find(items, ["papa","patata"]);
-  const tomato = find(items, ["tomate"]);
-  const onion = find(items, ["cebolla"]);
-  const cheese = find(items, ["queso","muzarella","mozzarella","ricota"]);
-  const rice = find(items, ["arroz"]);
-  const tuna = find(items, ["atun"]);
-  const pasta = find(items, ["fideos","pasta","tallarines","espagueti"]);
-  const meat = find(items, ["pollo","carne","ternera","cerdo","vaca","cordero","pescado","atun","salmon","merluza","salchicha","chorizo","jamon"]);
-  const candidates: GeneratedRecipe[] = [];
-  const add = (r: GeneratedRecipe | null) => { if (r && !candidates.some((x) => x.name === r.name)) candidates.push(r); };
+  const roles = items.map(classify);
+  if (roles.some((r) => r === "unknown")) return [];
+  const proteins = select(items, "protein"), vegetables = select(items, "vegetable");
+  const fruits = select(items, "fruit"), starches = select(items, "starch");
+  const dairy = select(items, "dairy"), legumes = select(items, "legume");
+  const sweets = select(items, "sweet"), nuts = select(items, "nut");
+  const food = items.filter((x) => !["seasoning","liquid"].includes(classify(x)));
+  const savory = food.some((x) => ["protein","vegetable","starch","dairy","legume"].includes(classify(x)));
+  const sweetOnly = food.length > 0 && food.every((x) => ["fruit","dairy","starch","nut"].includes(classify(x))) && (fruits.length > 0 || sweets.length > 0);
+  const out: GeneratedRecipe[] = [];
+  const add = (r: GeneratedRecipe) => { if (!out.some((x) => x.name === r.name)) out.push(r); };
 
-  // A specific recipe that uses every ingredient must outrank generic vegetable suggestions.
-  if (tuna.length && rice.length && tomato.length && onion.length) {
-    const recipe = make(items, "Arroz con atún, tomate y cebolla", "Almuerzo", 25, "Fácil",
-      [...rice, ...tuna, ...tomato, ...onion],
-      ["aceite, limón, sal y pimienta (opcionales)"],
-      ["Cociná el arroz en agua hasta que esté tierno. Escurrilo y dejalo enfriar un poco.",
-       "Picá el tomate y la cebolla en cubitos pequeños.",
-       "Escurrí el atún y desmenuzalo con un tenedor.",
-       "Mezclá el arroz con el atún, el tomate y la cebolla. Condimentá con aceite, limón, sal o pimienta si tenés.",
-       "Serví tibio o frío. Refrigerá enseguida lo que no consumas."],
-      "🍚", "green",
-      "Una comida completa y sencilla que aprovecha los cuatro ingredientes que ingresaste, sin agregar ingredientes obligatorios.");
-    if (recipe) return [{ ...recipe, id: -1 }];
+  // Main dishes: choose a technique that can use the whole supplied savory basket.
+  if (savory && proteins.length && vegetables.length) {
+    if (starches.length) add(recipe(items, "Salteado completo con guarnición", "Almuerzo", 35, "Intermedio", "🥘", "green",
+      ["Prepará primero los ingredientes: cortá las verduras y la proteína en tamaños parejos. Si hay arroz, pasta o cereal, cocinalo según su envase.", "Cociná la proteína en una sartén amplia con el aceite o condimento que hayas incluido, hasta que esté completamente cocida.", "Incorporá las verduras más firmes primero y luego las más tiernas. Salteá hasta que queden cocidas pero no deshechas.", "Sumá el cereal o la pasta ya cocidos, mezclá para integrar y calentá todo. Ajustá con los condimentos de tu lista."]));
+    add(recipe(items, "Guiso casero de proteína y verduras", "Cena", 55, "Intermedio", "🍲", "green",
+      ["Cortá la proteína y las verduras en trozos similares; reservá por separado los ingredientes crudos.", "D dorá la proteína en una olla. Agregá las verduras más firmes y cociná unos minutos.", "Añadí agua o caldo solo si está entre tus ingredientes; si no, tapá y cociná a fuego bajo para que las verduras liberen su jugo.", "Cociná a hervor suave hasta que todo esté bien cocido y tierno. Incorporá los ingredientes delicados al final."]));
   }
-
-  // Prioritize this requested sweet-savoury pairing over generic fruit ideas.
-  const melon = find(items, ["melon"]);
-  const ham = find(items, ["jamon"]);
-  if (melon.length) add(make(items, "Melón con jamón", "Entradas", 10, "Muy fácil", [...melon, ...ham], ham.length ? ["pimienta negra (opcional)"] : ["jamón serrano o cocido (opcional)", "pimienta negra (opcional)"], ["Enfriá bien el melón y cortalo en gajos.", "Si tenés jamón, acomodá las fetas alrededor o sobre el melón; si no, serví el melón solo como entrada fresca.", "Serví enseguida."], "🍈", "green"));
-
-  if (fruit.length >= 2 && !melon.length) {
-    add(make(items,"Ensalada fresca de frutas","Postres",15,"Muy fácil",fruit,["jugo de naranja, limón o miel (opcionales)"],["Lavá bien las frutas y pelá las que lo necesiten.","Retirá semillas y carozos; cortá todo en trozos parejos.","Mezclá con suavidad y enfriá antes de servir."],"🍓","peach"));
-    add(make(items,"Brochetas de frutas","Merienda",15,"Muy fácil",fruit,["chocolate derretido o yogur (opcionales)"],["Lavá y cortá las frutas en cubos grandes.","Ensartá alternando colores y texturas en palitos aptos para alimentos.","Serví frías; si agregás chocolate, fundilo aparte y usalo como cobertura."],"🍡","yellow"));
-  } else if (fruit.length === 1 && !melon.length) {
-    const f = fruit[0];
-    add(make(items,"Fruta asada o al horno","Postres",20,"Muy fácil",[f],["canela, miel o azúcar (opcionales)"],["Lavá la fruta; cortala en mitades o gajos y retirale semillas o carozo.","Ponela en una fuente apta para horno. Si está muy seca, agregá una cucharada de agua.","Horneá a 180 °C hasta que esté tierna. Serví tibia."],"🍎","peach"));
-    add(make(items,"Compota simple de fruta","Postres",20,"Fácil",[f],["agua, canela o azúcar (opcionales)"],["Cortá la fruta en cubos pequeños.","Ponela en una olla a fuego bajo con un chorrito de agua y tapá.","Cociná, revolviendo, hasta que se desarme y quede tierna. Enfriá antes de servir."],"🍑","yellow"));
+  if (starches.some((x) => /arroz|quinoa|cuscus|couscous|polenta/i.test(normalize(x))) && (proteins.length || vegetables.length || legumes.length)) {
+    add(recipe(items, "Arroz o cereal salteado con vegetales", "Almuerzo", 30, "Fácil", "🍚", "yellow",
+      ["Cociná el arroz o cereal según las indicaciones del paquete y reservá.", "Cortá las verduras y la proteína o legumbres en trozos pequeños.", "Cociná primero la proteína hasta que esté completamente hecha; agregá después las verduras y salteá hasta tiernas.", "Incorporá el cereal cocido, mezclá con los condimentos que hayas ingresado y calentá unos minutos."]));
+  }
+  if (starches.some((x) => /fideos|pasta|tallarines|espagueti/i.test(normalize(x))) && (vegetables.length || proteins.length || dairy.length)) {
+    add(recipe(items, "Pasta integrada con tus ingredientes", "Almuerzo", 30, "Fácil", "🍝", "peach",
+      ["Herví la pasta en agua hasta que esté al dente y reservá un poco del agua de cocción.", "Cortá los ingredientes restantes en tamaños pequeños.", "Cociná primero la proteína si la hay; agregá las verduras y cociná hasta que estén tiernas.", "Incorporá la pasta y los lácteos o condimentos de tu lista. Mezclá con un poco del agua de cocción si hace falta y serví caliente."]));
+  }
+  if (legumes.length && (vegetables.length || proteins.length)) {
+    add(recipe(items, "Guiso nutritivo de legumbres", "Almuerzo", 50, "Fácil", "🍲", "green",
+      ["Si las legumbres son secas, remojalas y cocinalas hasta que estén tiernas; si son en conserva, enjuagalas.", "Cortá las verduras y la proteína, si la hay, en trozos pequeños.", "Cociná la proteína primero si corresponde; sumá las verduras y un poco de agua o caldo si lo ingresaste.", "Agregá las legumbres cocidas y los condimentos de tu lista. Cociná a fuego bajo hasta integrar los sabores."]));
+  }
+  if (proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && (vegetables.length || dairy.length || proteins.length > 1)) {
+    add(recipe(items, "Tortilla o frittata completa", "Cena", 25, "Fácil", "🍳", "yellow",
+      ["Picá las verduras y cocinalas primero hasta que estén tiernas. Si hay otra proteína, cocinala por completo.", "Batí los huevos y mezclalos con los ingredientes lácteos, vegetales y condimentos de tu lista.", "Volcá en una sartén apta para horno o antiadherente a fuego bajo.", "Cociná hasta que el centro esté firme y los huevos completamente cocidos."]));
+  }
+  if (proteins.length && !vegetables.length && !starches.length && proteins.length === 1) {
+    add(recipe(items, "Preparación principal a la plancha", "Almuerzo", 20, "Fácil", "🍽️", "peach",
+      ["Prepará la proteína según su tipo: porcioná, secá y condimentá con los ingredientes disponibles.", "Calentá una plancha o sartén. Cociná dando vuelta una sola vez, hasta alcanzar una cocción segura y completa.", "Serví con los condimentos o acompañamientos incluidos en tu lista."]));
   }
 
-  const wine = find(items, ["vino"]);
-  const sugar = find(items, ["azucar","miel"]);
-  if (egg.length && wine.length && sugar.length) {
-    add(make(items, "Ponche de huevo y vino", "Bebidas", 20, "Intermedio", [...egg, ...wine, ...sugar], ["canela o vainilla (opcionales)"], ["Separá las yemas y batilas con el azúcar hasta integrar.", "Agregá el vino de a poco mientras batís.", "Cociná a baño María, batiendo constantemente, hasta que la mezcla alcance 71 °C; no consumas huevo crudo.", "Serví tibio o enfriá rápidamente y refrigerá."], "🥂", "yellow"));
+  // Breakfast and light meals.
+  if (proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && (starches.length || dairy.length)) {
+    add(recipe(items, "Desayuno salado completo", "Desayuno", 15, "Fácil", "🍳", "yellow",
+      ["Prepará el pan, cereal o base de tu lista según corresponda.", "Cociná los huevos completamente, revueltos o en tortilla; calentá aparte los demás ingredientes que lo necesiten.", "Combiná con los lácteos, vegetales y condimentos ingresados. Serví recién hecho."]));
   }
-  const citrus = find(items, ["naranja","mandarina","limon","lima","pomelo"]);
-  if (citrus.length) add(make(items, "Jugo natural exprimido", "Bebidas", 5, "Muy fácil", citrus, ["agua fría o hielo (opcionales)"], ["Lavá la fruta y cortala por la mitad.", "Exprimí y retirá las semillas.", "Serví recién hecho; agregá agua o hielo si preferís un sabor más suave."], "🍊", "yellow"));
-  if (egg.length && cheese.length) {
-    add(make(items,"Tortilla cremosa de huevo y queso","Cena",15,"Fácil",[...egg,...cheese],["tomate o hierbas (opcionales)"],["Batí los huevos y mezclalos con el queso desmenuzado o rallado.","Volcá en una sartén antiadherente a fuego bajo.","Cociná hasta que el centro esté completamente firme y el huevo bien cocido."],"🍳","yellow"));
-    if (veg.length) add(make(items,"Frittata de verduras","Almuerzo",25,"Fácil",[...egg,...cheese,...veg],["hierbas o pimienta (opcionales)"],["Cortá las verduras en trozos pequeños y cocinalas primero hasta que estén tiernas.","Batí los huevos, incorporá el queso y las verduras.","Cociná tapado a fuego bajo hasta que el centro esté firme y el huevo completamente cocido."],"🥘","green"));
-  } else if (egg.length) {
-    add(make(items,"Huevos revueltos","Desayuno",8,"Muy fácil",egg,["sal, pimienta, aceite o manteca (opcionales)"],["Batí los huevos apenas.","Volcalos en una sartén antiadherente a fuego bajo.","Revolvé suavemente hasta que estén completamente cocidos y cremosos."],"🍳","yellow"));
-    add(make(items,"Huevo duro con acompañamiento","Entradas",12,"Muy fácil",egg,["verduras frescas o pan (opcionales)"],["Colocá los huevos en agua y llevá a hervor.","Cociná unos 9 a 11 minutos desde que hierve suavemente.","Enfriá, pelá y serví cortados. Mantené refrigerados los sobrantes."],"🥚","peach"));
+  if (starches.some((x) => /avena/i.test(normalize(x))) && (dairy.length || fruits.length || sweets.length)) {
+    add(recipe(items, "Avena cremosa con acompañamientos", "Desayuno", 12, "Fácil", "🥣", "yellow",
+      ["Colocá la avena en una olla con la leche o líquido de tu lista; agregá agua solo si está disponible.", "Cociná a fuego bajo, revolviendo hasta que espese y la avena esté tierna.", "Incorporá las frutas, frutos secos o endulzantes que ingresaste y serví tibio."]));
   }
 
-  if (potato.length && egg.length) add(make(items,"Tortilla de papas","Almuerzo",35,"Intermedio",[...potato,...egg],["cebolla, aceite y sal (opcionales)"],["Pelá las papas y cortalas en láminas finas.","Cocinalas en sartén con un poco de aceite o hervilas hasta que estén tiernas.","Mezclá con los huevos batidos y cociná a fuego bajo hasta que el centro esté firme; dala vuelta con cuidado."],"🥔","yellow"));
-  if (potato.length && !egg.length) {
-    add(make(items,"Papas rústicas al horno","Cena",35,"Fácil",potato,["aceite, sal, pimentón o romero (opcionales)"],["Lavá bien las papas y cortalas en gajos parejos.","Distribuí en una placa; agregá aceite y condimentos si tenés.","Horneá a 210 °C, girándolas a mitad de cocción, hasta que estén tiernas y doradas."],"🥔","green"));
-    add(make(items,"Puré de papas","Cena",25,"Fácil",potato,["leche o manteca (opcionales)"],["Pelá y cortá las papas en cubos.","Herví hasta que estén muy tiernas y escurrí.","Pisá hasta lograr un puré. Sumá leche o manteca si tenés."],"🥣","yellow"));
+  // Desserts and drinks.
+  if (fruits.length && (dairy.length || sweets.length || nuts.length)) {
+    add(recipe(items, "Postre de frutas con crema o yogur", "Postres", 15, "Fácil", "🍓", "peach",
+      ["Lavá y cortá las frutas en trozos del mismo tamaño.", "Prepará el lácteo de tu lista y mezclá con el endulzante si lo ingresaste.", "Distribuí las frutas, agregá los frutos secos y serví frío."]));
+    if (dairy.length) add(recipe(items, "Batido de frutas", "Bebidas", 8, "Muy fácil", "🥤", "yellow",
+      ["Lavá, pelá y cortá las frutas.", "Colocá las frutas y los lácteos en una licuadora. Agregá hielo o agua solo si están disponibles.", "Procesá hasta lograr una bebida homogénea. Serví enseguida."]));
   }
-  if (rice.length && dairy.some((x) => norm(x).includes("leche")) && sweet.length) {
-    add(make(items,"Arroz con leche","Postres",40,"Fácil",[...rice,...find(items,["leche"]),...sweet],["canela o cáscara de limón (opcionales)"],["Colocá el arroz y la leche en una olla de fondo grueso.","Cociná a fuego bajo, revolviendo seguido, hasta que el arroz esté tierno.","Endulzá a gusto y serví tibio o frío."],"🍚","yellow"));
+  if (fruits.length >= 2 && !savory) {
+    add(recipe(items, "Ensalada fresca de frutas", "Postres", 12, "Muy fácil", "🍇", "peach",
+      ["Lavá bien todas las frutas y pelá las que lo necesiten.", "Retirá semillas y carozos; cortá en trozos parejos.", "Mezclá con suavidad. Si ingresaste endulzante o jugo, incorporalo y enfriá antes de servir."]));
   }
-  if (pasta.length && tomato.length) add(make(items,"Fideos con tomate","Almuerzo",25,"Fácil",[...pasta,...tomato,...onion],["ajo, aceite, sal y orégano (opcionales)"],["Cociná la pasta en agua hirviendo siguiendo el tiempo del paquete.","Picá el tomate y la cebolla; cocinalos en sartén hasta formar una salsa.","Mezclá la pasta con la salsa y serví."],"🍝","peach"));
-  if (meat.length && veg.length) {
-    add(make(items,"Salteado de proteína y verduras","Cena",25,"Fácil",[...meat,...veg],["aceite, ajo y condimentos (opcionales)"],["Cortá la proteína y las verduras en piezas pequeñas, separando las crudas de las cocidas.","Cociná primero la proteína en una sartén bien caliente hasta que esté completamente cocida y segura.","Agregá las verduras y salteá hasta que estén tiernas. Evitá la contaminación cruzada."],"🥘","green"));
+  if (starches.some((x) => /arroz/i.test(normalize(x))) && dairy.length && sweets.length) {
+    add(recipe(items, "Arroz con leche", "Postres", 45, "Intermedio", "🍚", "yellow",
+      ["Enjuagá el arroz y colocá en una olla con la leche y el líquido de tu lista.", "Cociná a fuego bajo, revolviendo seguido, hasta que el arroz esté tierno.", "Agregá el endulzante y los aromáticos ingresados. Cociná hasta lograr una textura cremosa y serví tibio o frío."]));
   }
-  if (grain.some((x) => norm(x).includes("lenteja") || norm(x).includes("garbanzo") || norm(x).includes("poroto"))) {
-    const legumes = grain.filter((x) => /lentej|garban|porot|frijol/i.test(norm(x)));
-    add(make(items,"Guiso sencillo de legumbres","Almuerzo",45,"Fácil",[...legumes,...veg],["cebolla, tomate, ajo y pimentón si no están en la lista (opcionales)"],["Si son legumbres secas, remojalas y cocinalas según el paquete; las enlatadas deben enjuagarse.","Cociná las verduras cortadas en una olla con un poco de agua.","Agregá las legumbres cocidas y calentá a hervor suave hasta integrar sabores."],"🍲","green"));
+  if (starches.some((x) => /harina/i.test(normalize(x))) && proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && (dairy.length || sweets.length)) {
+    add(recipe(items, "Panqueques caseros", "Desayuno", 25, "Intermedio", "🥞", "yellow",
+      ["Mezclá la harina con los huevos y los lácteos o líquidos de tu lista hasta obtener una masa lisa.", "Dejá reposar la mezcla unos minutos para hidratar la harina.", "Cociná porciones finas en sartén caliente, girando cuando aparezcan burbujas y los bordes se despeguen.", "Serví con los ingredientes dulces o salados que hayas ingresado."]));
   }
-  if (veg.length >= 2) {
-    add(make(items,"Verduras asadas de estación","Cena",30,"Fácil",veg,["aceite, sal y hierbas (opcionales)"],["Lavá y cortá las verduras en tamaños similares.","Distribuí en una placa; agregá un poco de aceite si tenés.","Horneá a 200 °C hasta que estén tiernas y doradas, moviendo a mitad de cocción."],"🥕","green"));
-    add(make(items,"Ensalada variada","Entradas",15,"Muy fácil",veg.filter((x) => !/papa|batata|boniato|berenjena/i.test(norm(x))),["limón, vinagre o aceite (opcionales)"],["Lavá cuidadosamente las verduras que vayas a consumir crudas.","Cortá o rallá en tamaños cómodos y mezclá.","Condimentá justo antes de servir. No uses crudas las verduras que requieren cocción."],"🥗","peach"));
-  } else if (veg.length === 1) {
-    const v = veg[0];
-    add(make(items,"Verdura al horno","Guarnición",30,"Fácil",[v],["aceite y condimentos (opcionales)"],["Lavá la verdura y cortala según su tipo.","Cociná al horno a 200 °C hasta que esté tierna; ajustá el tiempo al tamaño y a la variedad.","Serví como guarnición o base para otra preparación."],"🥕","green"));
-    add(make(items,"Crema o puré de verduras","Cena",25,"Fácil",[v],["agua o caldo y leche (opcionales)"],["Cortá la verdura en trozos pequeños.","Herví en poca agua hasta que esté bien tierna.","Procesá o pisá hasta lograr la textura deseada; ajustá la consistencia con líquido."],"🥣","yellow"));
-  }
-  if (grain.some((x) => /avena|harina|polenta|quinoa/i.test(norm(x))) && !candidates.length) {
-    const base = grain[0];
-    add(make(items,"Preparación básica de cereal","Desayuno",20,"Fácil",[base],["leche, agua, sal o endulzante según el cereal (opcionales)"],["Revisá las indicaciones del envase para la proporción de líquido y el tiempo específico.","Cociná a fuego bajo con agua o leche según el tipo de cereal, revolviendo.","Ajustá la textura y serví como base dulce o salada."],"🥣","yellow"));
-  }
-  if (dairy.length && !candidates.length) {
-    const d = dairy[0];
-    add(make(items,"Porción de lácteo con acompañamiento","Merienda",5,"Muy fácil",[d],["fruta, pan o miel (opcionales)"],["Serví el lácteo en una porción individual.","Acompañá con fruta o pan si tenés disponible.","Mantené refrigerado hasta el momento de consumir."],"🥛","peach"));
+  if (fruits.length && !savory && !dairy.length && !starches.length) {
+    add(recipe(items, "Fruta fresca preparada", "Merienda", 8, "Muy fácil", "🍉", "peach",
+      ["Lavá cuidadosamente las frutas.", "Pelá, retirales semillas y cortá en porciones.", "Combiná las frutas y serví frescas."]));
   }
 
-  return candidates.slice(0, 6).map((r, i) => ({ ...r, id: -(i + 1) }));
+  // If every supplied item is recognized but no compatible combination exists, do not fabricate a dish.
+  return out.slice(0, 3).map((r, i) => ({ ...r, id: -(i + 1) }));
 }
