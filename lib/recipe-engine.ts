@@ -60,10 +60,27 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const onion = find(items, ["cebolla"]);
   const cheese = find(items, ["queso","muzarella","mozzarella","ricota"]);
   const rice = find(items, ["arroz"]);
+  const tuna = find(items, ["atun"]);
   const pasta = find(items, ["fideos","pasta","tallarines","espagueti"]);
   const meat = find(items, ["pollo","carne","ternera","cerdo","vaca","cordero","pescado","atun","salmon","merluza","salchicha","chorizo","jamon"]);
   const candidates: GeneratedRecipe[] = [];
   const add = (r: GeneratedRecipe | null) => { if (r && !candidates.some((x) => x.name === r.name)) candidates.push(r); };
+
+  // A specific recipe that uses every ingredient must outrank generic vegetable suggestions.
+  if (tuna.length && rice.length && tomato.length && onion.length) {
+    const recipe = make(items, "Arroz con atún, tomate y cebolla", "Almuerzo", 25, "Fácil",
+      [...rice, ...tuna, ...tomato, ...onion],
+      ["aceite, limón, sal y pimienta (opcionales)"],
+      ["Cociná el arroz en agua hasta que esté tierno. Escurrilo y dejalo enfriar un poco.",
+       "Picá el tomate y la cebolla en cubitos pequeños.",
+       "Escurrí el atún y desmenuzalo con un tenedor.",
+       "Mezclá el arroz con el atún, el tomate y la cebolla. Condimentá con aceite, limón, sal o pimienta si tenés.",
+       "Serví tibio o frío. Refrigerá enseguida lo que no consumas."],
+      "🍚", "green",
+      "Una comida completa y sencilla que aprovecha los cuatro ingredientes que ingresaste, sin agregar ingredientes obligatorios.");
+    if (recipe) return [{ ...recipe, id: -1 }];
+  }
+
   // Prioritize this requested sweet-savoury pairing over generic fruit ideas.
   const melon = find(items, ["melon"]);
   const ham = find(items, ["jamon"]);
@@ -84,9 +101,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     add(make(items, "Ponche de huevo y vino", "Bebidas", 20, "Intermedio", [...egg, ...wine, ...sugar], ["canela o vainilla (opcionales)"], ["Separá las yemas y batilas con el azúcar hasta integrar.", "Agregá el vino de a poco mientras batís.", "Cociná a baño María, batiendo constantemente, hasta que la mezcla alcance 71 °C; no consumas huevo crudo.", "Serví tibio o enfriá rápidamente y refrigerá."], "🥂", "yellow"));
   }
   const citrus = find(items, ["naranja","mandarina","limon","lima","pomelo"]);
-  if (citrus.length) {
-    add(make(items, "Jugo natural exprimido", "Bebidas", 5, "Muy fácil", citrus, ["agua fría o hielo (opcionales)"], ["Lavá la fruta y cortala por la mitad.", "Exprimí y retirá las semillas.", "Serví recién hecho; agregá agua o hielo si preferís un sabor más suave."], "🍊", "yellow"));
-  }
+  if (citrus.length) add(make(items, "Jugo natural exprimido", "Bebidas", 5, "Muy fácil", citrus, ["agua fría o hielo (opcionales)"], ["Lavá la fruta y cortala por la mitad.", "Exprimí y retirá las semillas.", "Serví recién hecho; agregá agua o hielo si preferís un sabor más suave."], "🍊", "yellow"));
   if (egg.length && cheese.length) {
     add(make(items,"Tortilla cremosa de huevo y queso","Cena",15,"Fácil",[...egg,...cheese],["tomate o hierbas (opcionales)"],["Batí los huevos y mezclalos con el queso desmenuzado o rallado.","Volcá en una sartén antiadherente a fuego bajo.","Cociná hasta que el centro esté completamente firme y el huevo bien cocido."],"🍳","yellow"));
     if (veg.length) add(make(items,"Frittata de verduras","Almuerzo",25,"Fácil",[...egg,...cheese,...veg],["hierbas o pimienta (opcionales)"],["Cortá las verduras en trozos pequeños y cocinalas primero hasta que estén tiernas.","Batí los huevos, incorporá el queso y las verduras.","Cociná tapado a fuego bajo hasta que el centro esté firme y el huevo completamente cocido."],"🥘","green"));
@@ -100,7 +115,6 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     add(make(items,"Papas rústicas al horno","Cena",35,"Fácil",potato,["aceite, sal, pimentón o romero (opcionales)"],["Lavá bien las papas y cortalas en gajos parejos.","Distribuí en una placa; agregá aceite y condimentos si tenés.","Horneá a 210 °C, girándolas a mitad de cocción, hasta que estén tiernas y doradas."],"🥔","green"));
     add(make(items,"Puré de papas","Cena",25,"Fácil",potato,["leche o manteca (opcionales)"],["Pelá y cortá las papas en cubos.","Herví hasta que estén muy tiernas y escurrí.","Pisá hasta lograr un puré. Sumá leche o manteca si tenés."],"🥣","yellow"));
   }
-
   if (rice.length && dairy.some((x) => norm(x).includes("leche")) && sweet.length) {
     add(make(items,"Arroz con leche","Postres",40,"Fácil",[...rice,...find(items,["leche"]),...sweet],["canela o cáscara de limón (opcionales)"],["Colocá el arroz y la leche en una olla de fondo grueso.","Cociná a fuego bajo, revolviendo seguido, hasta que el arroz esté tierno.","Endulzá a gusto y serví tibio o frío."],"🍚","yellow"));
   }
@@ -129,7 +143,5 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     add(make(items,"Porción de lácteo con acompañamiento","Merienda",5,"Muy fácil",[d],["fruta, pan o miel (opcionales)"],["Serví el lácteo en una porción individual.","Acompañá con fruta o pan si tenés disponible.","Mantené refrigerado hasta el momento de consumir."],"🥛","peach"));
   }
 
-  // Do not invent a recipe for an unrecognized/non-food item. The app can still explain that
-  // it needs a more specific food name rather than presenting an unsafe or nonsensical dish.
   return candidates.slice(0, 6).map((r, i) => ({ ...r, id: -(i + 1) }));
 }
