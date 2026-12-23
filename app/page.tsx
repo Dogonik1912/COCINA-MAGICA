@@ -97,47 +97,65 @@ export default function Home() {
     if (!items.length) return [];
     const words = items.map(normalize);
     const has = (...terms: string[]) => words.some((item) => terms.some((term) => item.includes(normalize(term))));
-    const sweet = has("banana", "manzana", "pera", "durazno", "frutilla", "azucar", "miel", "chocolate", "dulce", "membrillo", "ciruela", "uva");
-    const protein = has("pollo", "carne", "pescado", "atun", "huevo", "salchicha", "chorizo", "tofu", "queso", "legumbre", "lenteja", "poroto");
-    const greens = has("lechuga", "tomate", "zanahoria", "pepino", "rucula", "espinaca", "acelga", "zapallito", "berenjena", "brocoli", "cebolla", "morrón", "morron");
-    const starch = has("arroz", "fideo", "pasta", "harina", "papa", "lenteja", "poroto", "maiz", "avena", "pan");
     const chosen = items.join(", ");
-    const firstName = sweet ? "Postre rápido con tus ingredientes" : greens && !protein && !starch ? "Ensalada o salteado de estación" : "Salteado casero personalizado";
-    const firstCategory = sweet ? "Postres" : protein || starch ? "Almuerzo" : "Cena";
-    const firstEmoji = sweet ? "🍎" : greens && !protein && !starch ? "🥗" : "🍳";
-    const firstSteps = sweet ? [
-      "Lavá y prepará los ingredientes. Cortá las frutas en trozos parejos o rallá los ingredientes que lo permitan.",
-      "Ponelos en una olla o sartén a fuego bajo. Si hace falta, agregá apenas agua para evitar que se peguen.",
-      "Cociná suavemente, revolviendo, hasta que se ablanden y se integren. Si tenés azúcar, miel o canela, agregá solo a gusto.",
-      "Si usaste harina o huevo, asegurate de cocinar completamente la preparación; no consumas harina ni huevo crudos.",
-      "Serví tibio o frío. Si los ingredientes no son frutas, adaptá el mismo método a una preparación dulce o cremosa compatible con ellos."
-    ] : [
-      "Lavá los ingredientes que lo necesiten. Pelá y cortá en trozos pequeños para que se cocinen de manera pareja.",
-      "Calentá una sartén u olla. Usá un poco de aceite si tenés; si no, comenzá con un chorrito de agua.",
-      "Agregá primero los ingredientes más duros y cocinalos unos minutos. Incorporá después los más tiernos.",
-      "Revolvé y cociná hasta que todo esté tierno. Si agregaste carne, pollo, pescado o huevo, cocinalos completamente.",
-      "Condimentá únicamente con lo que tengas disponible y serví como salteado, relleno o plato principal."
-    ];
-    const secondName = sweet ? "Fruta o mezcla dulce cocida" : starch ? "Guisito sencillo de olla" : "Gratinado o cazuela de aprovechamiento";
-    const secondCategory = sweet ? "Postres" : "Cena";
-    const secondEmoji = sweet ? "🍮" : starch ? "🍲" : "🥘";
-    const secondSteps = sweet ? [
-      "Cortá o triturá los ingredientes y colocá todo en una fuente pequeña apta para horno o en una olla.",
-      "Agregá un chorrito de agua. Si tenés canela, miel o azúcar y combinan con tus ingredientes, usá una pequeña cantidad.",
-      "Cociná tapado a fuego bajo o en horno moderado hasta que los ingredientes estén tiernos y se integren.",
-      "Destapá al final y cociná unos minutos más para concentrar los sabores. Si hay huevo o harina, la cocción debe ser completa.",
-      "Dejá reposar y serví tibio o frío."
-    ] : [
-      "Picá los ingredientes en tamaños parecidos. Reservá los más delicados para el final.",
-      "Poné todo en una olla y agregá agua de a poco, sin cubrir en exceso. Si tenés aceite o condimentos, podés incorporarlos.",
-      "Cociná a fuego medio-bajo. Sumá primero lo que tarde más en ablandarse y después lo que necesite menos cocción.",
-      "Revolvé ocasionalmente y agregá agua si hace falta. Cociná por completo carnes, pescados y huevos; las legumbres deben quedar tiernas.",
-      "Cuando la preparación tenga la textura deseada, ajustá los condimentos disponibles y serví caliente."
-    ];
-    return [
-      { id: -1, name: firstName, category: firstCategory, time: 25, level: "Fácil", ingredients: [...items], amounts: items.map(() => "A gusto"), description: `Una idea práctica preparada con todos tus ingredientes: ${chosen}.`, steps: firstSteps, emoji: firstEmoji, color: "green" },
-      { id: -2, name: secondName, category: secondCategory, time: 35, level: "Intermedio", ingredients: [...items], amounts: items.map(() => "A gusto"), description: `Una segunda forma de aprovechar lo que ingresaste: ${chosen}.`, steps: secondSteps, emoji: secondEmoji, color: "peach" }
-    ];
+    const tapas = has("tapa de empanada", "tapas de empanada", "masa de empanada", "discos de empanada", "tapas");
+    const ricotta = has("ricota", "ricotta");
+    const cheese = has("queso", "muzarella", "mozzarella", "cremoso", "port salut");
+    const tomato = has("tomate", "tomates", "tomate cherry");
+    const egg = has("huevo", "huevos");
+    const pasta = has("fideos", "pasta", "ravioles", "ñoquis");
+    const rice = has("arroz");
+    const potato = has("papa", "patata");
+    const fruit = has("banana", "manzana", "pera", "durazno", "frutilla", "ciruela", "uva", "naranja");
+    const sweet = fruit || has("azucar", "miel", "chocolate", "dulce", "membrillo");
+    let pair: [Omit<Recipe, "id" | "ingredients" | "amounts" | "description">, Omit<Recipe, "id" | "ingredients" | "amounts" | "description">];
+
+    if (tapas && (ricotta || cheese || tomato)) {
+      pair = [
+        { name: "Empanaditas cremosas de ricota, queso y tomate", category: "Cena", time: 30, level: "Fácil", extras: ["orégano o albahaca, si tenés"], steps: ["Cortá el tomate en cubitos pequeños y, si está muy jugoso, retirale parte de las semillas para que el relleno no humedezca las tapas.", "Mezclá la ricota con el queso desmenuzado o rallado. Incorporá el tomate y, si tenés, orégano, pimienta o albahaca.", "Probá el relleno y agregá sal solo si hace falta. Colocá una cucharada en cada tapa, sin llegar a los bordes.", "Humedecé el borde con un poquito de agua, cerrá las empanaditas y hacé el repulgue. No las rellenes de más.", "Acomodalas en una placa apenas aceitada y horneá a 200 °C durante 15 a 20 minutos, hasta que estén doradas. Dejá reposar unos minutos antes de servir."], emoji: "🥟", color: "peach" },
+        { name: "Canastitas caprese de ricota", category: "Merienda", time: 35, level: "Intermedio", extras: ["albahaca u orégano, opcional"], steps: ["Precalentá el horno a 190 °C. Aceitá ligeramente moldes para muffins o una fuente pequeña.", "Acomodá cada tapa dentro de un molde formando una canastita, con los bordes sobresaliendo.", "Mezclá la ricota con parte del queso y colocá una porción en cada tapa.", "Agregá tomate en cubitos por encima y terminá con el resto del queso. Condimentá con orégano o albahaca si tenés.", "Horneá entre 18 y 22 minutos, hasta que la masa esté cocida y los bordes dorados. Esperá 5 minutos antes de desmoldar."], emoji: "🧺", color: "yellow" }
+      ];
+    } else if (tapas) {
+      pair = [
+        { name: "Empanaditas doradas con tu relleno", category: "Almuerzo", time: 30, level: "Fácil", extras: ["condimentos a elección"], steps: ["Picá o rallá los ingredientes del relleno para que entren bien en las tapas. Si alguno larga mucho líquido, escurrilo.", "Cociná previamente los ingredientes que necesiten cocción y dejá que el relleno se enfríe.", "Poné una cucharada de relleno en cada tapa, humedecé el borde y cerrá haciendo repulgue.", "Colocá las empanadas en una placa aceitada y horneá a 200 °C durante 15 a 20 minutos, hasta dorar."], emoji: "🥟", color: "peach" },
+        { name: "Rollitos crocantes de tapas", category: "Merienda", time: 25, level: "Intermedio", extras: ["aceite para pincelar"], steps: ["Cortá las tapas en dos o dejalas enteras según el tamaño.", "Distribuí el relleno en una franja fina, dejando libres los bordes.", "Enrollá o doblá formando paquetitos y sellá los bordes con unas gotas de agua.", "Pincelá con aceite y horneá a 200 °C durante 12 a 18 minutos, girándolos si hace falta, hasta que estén crocantes."], emoji: "🌯", color: "yellow" }
+      ];
+    } else if (sweet && !has("carne", "pollo", "pescado", "ajo", "cebolla")) {
+      pair = [
+        { name: "Fruta tibia a la sartén", category: "Postres", time: 15, level: "Fácil", extras: ["canela o miel, opcional"], steps: ["Lavá, pelá si hace falta y cortá la fruta en trozos parejos.", "Ponela en una sartén a fuego bajo con una cucharada de agua.", "Cociná tapado unos minutos, revolviendo con cuidado, hasta que esté tierna pero conserve su forma.", "Si tenés canela o miel, agregá apenas al final y serví tibia."], emoji: "🍎", color: "peach" },
+        { name: "Crumble casero de frutas", category: "Postres", time: 30, level: "Intermedio", extras: ["harina, avena, azúcar y manteca si tenés"], steps: ["Cortá la fruta y distribuíla en una fuente pequeña apta para horno.", "Si tenés harina o avena, mezclá 3 cucharadas con 1 cucharada de azúcar y 1 cucharada de manteca hasta formar migas.", "Repartí las migas sobre la fruta. Si no tenés esos extras, horneá la fruta sola con un poco de canela.", "Horneá a 180 °C durante 20 a 25 minutos, hasta que la fruta burbujee y la cubierta esté dorada."], emoji: "🥧", color: "yellow" }
+      ];
+    } else if (egg && cheese) {
+      pair = [
+        { name: "Tortilla rellena de queso", category: "Almuerzo", time: 15, level: "Fácil", extras: ["tomate o hierbas, si tenés"], steps: ["Batí los huevos hasta unir claras y yemas. Desmenuzá o rallá el queso.", "Volcá los huevos en una sartén antiadherente apenas aceitada, a fuego bajo.", "Cuando empiecen a cuajar, distribuí el queso en una mitad y doblá la tortilla.", "Cociná de ambos lados hasta que el huevo esté completamente cocido y el queso fundido."], emoji: "🍳", color: "yellow" },
+        { name: "Muffins salados de huevo y queso", category: "Merienda", time: 25, level: "Intermedio", extras: ["verduras picadas, opcionales"], steps: ["Precalentá el horno a 180 °C y aceitá moldes pequeños.", "Batí los huevos y mezclalos con el queso. Sumá los demás ingredientes picados finos.", "Repartí la mezcla en los moldes sin llenarlos hasta el borde.", "Horneá de 15 a 18 minutos, hasta que el centro esté firme y el huevo completamente cocido."], emoji: "🧁", color: "peach" }
+      ];
+    } else if (pasta) {
+      pair = [
+        { name: "Pasta salteada con tus ingredientes", category: "Almuerzo", time: 20, level: "Fácil", extras: ["aceite y condimentos, si tenés"], steps: ["Cociná la pasta en agua hirviendo hasta que esté al dente y reservá media taza del agua.", "Cortá los demás ingredientes en trozos pequeños y cociná primero los que sean más firmes.", "Sumá la pasta y un chorrito del agua reservada. Mezclá para integrar.", "Terminá de cocinar hasta que todos los ingredientes estén en su punto y serví."], emoji: "🍝", color: "peach" },
+        { name: "Gratinado de pasta", category: "Cena", time: 35, level: "Intermedio", extras: ["queso para gratinar, opcional"], steps: ["Cociná la pasta un minuto menos de lo indicado y escurrila.", "Mezclá con los ingredientes disponibles previamente cocidos o cortados pequeños.", "Pasá todo a una fuente para horno y agregá queso por encima si tenés.", "Horneá a 190 °C durante 15 a 20 minutos, hasta que esté caliente y gratinado."], emoji: "🧀", color: "yellow" }
+      ];
+    } else if (rice) {
+      pair = [
+        { name: "Arroz salteado a tu manera", category: "Almuerzo", time: 25, level: "Fácil", extras: ["aceite o salsa de soja, opcional"], steps: ["Cociná el arroz en agua hasta que esté tierno y escurrilo si sobra líquido.", "Picá los demás ingredientes pequeños y cociná primero los que requieran más tiempo.", "Agregá el arroz y mezclá a fuego medio para integrar los sabores.", "Cociná completamente cualquier huevo, carne o pescado que hayas agregado y serví."], emoji: "🍚", color: "peach" },
+        { name: "Budín salado de arroz", category: "Cena", time: 35, level: "Intermedio", extras: ["huevo o queso para ligar, si tenés"], steps: ["Cociná el arroz hasta que esté tierno y dejalo entibiar.", "Mezclalo con los demás ingredientes picados y cocidos cuando corresponda.", "Si tenés huevo o queso, incorporalo para ayudar a unir la preparación.", "Colocá en una fuente aceitada y horneá a 180 °C durante 20 a 25 minutos, hasta que esté firme y caliente."], emoji: "🥘", color: "yellow" }
+      ];
+    } else if (potato) {
+      pair = [
+        { name: "Papas rellenas con tus ingredientes", category: "Almuerzo", time: 35, level: "Fácil", extras: ["aceite y condimentos, opcional"], steps: ["Lavá las papas y hervilas o cocinalas al horno hasta que estén tiernas.", "Abrilas a lo largo y ahuecá un poco el centro sin romper la cáscara.", "Mezclá la pulpa con los demás ingredientes; cociná previamente carnes, verduras duras o huevo.", "Rellená las papas y llevalas al horno 8 a 10 minutos para integrar y dorar."], emoji: "🥔", color: "peach" },
+        { name: "Pastel gratinado de papas", category: "Cena", time: 40, level: "Intermedio", extras: ["queso para gratinar, opcional"], steps: ["Cociná las papas en rodajas finas hasta que estén apenas tiernas.", "Prepará los otros ingredientes en trozos pequeños y cociná previamente los que lo necesiten.", "Alterná capas de papa y relleno en una fuente aceitada.", "Terminá con queso si tenés y horneá a 190 °C durante 20 minutos, hasta que esté dorado y bien caliente."], emoji: "🥘", color: "yellow" }
+      ];
+    } else {
+      pair = [
+        { name: "Salteado personalizado de " + items.slice(0, 2).join(" y "), category: "Almuerzo", time: 20, level: "Fácil", extras: ["aceite y condimentos, si tenés"], steps: ["Lavá y cortá los ingredientes en trozos pequeños y de tamaño parecido.", "Calentá una sartén. Agregá primero los ingredientes más firmes y una cucharada de agua si no tenés aceite.", "Incorporá los ingredientes más tiernos al final y revolvé para que se cocinen parejo.", "Cociná completamente carnes, pescados y huevos. Ajustá la sal si tenés y serví."], emoji: "🍳", color: "green" },
+        { name: "Tortilla o medallones de aprovechamiento", category: "Cena", time: 30, level: "Intermedio", extras: ["huevo o harina para ligar, solo si tenés"], steps: ["Picá o rallá los ingredientes para que puedan unirse. Cociná previamente los que no se puedan consumir crudos.", "Si tenés huevo o harina, agregá un poco para ligar; si no, formá una preparación tipo salteado compacto en la sartén.", "Cociná porciones pequeñas a fuego medio-bajo, presionando suavemente para darles forma.", "Dalas vuelta con cuidado y cociná hasta que estén doradas y completamente cocidas por dentro."], emoji: "🥘", color: "peach" }
+      ];
+    }
+
+    return pair.map((recipe, index) => ({
+      ...recipe, id: -(index + 1), ingredients: [...items], amounts: items.map(() => "A gusto"),
+      description: `Preparación pensada a partir de tus ingredientes: ${chosen}. No es una receta genérica del catálogo.`
+    }));
   }, [items]);
 
   const customPhoto = useMemo(() => {
