@@ -30,7 +30,7 @@ const groups: Record<string, string[]> = {
 function find(items: string[], terms: string[]) {
   return items.filter((item) => {
     const value = norm(item);
-    return terms.some((term) => value.includes(norm(term)) || norm(term).includes(value));
+    return terms.some((term) => value === norm(term) || value.includes(norm(term)));
   });
 }
 function group(items: string[], name: string) { return find(items, groups[name] ?? []); }
@@ -69,10 +69,10 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const ham = find(items, ["jamon"]);
   if (melon.length && ham.length) add(make(items, "Melón con jamón", "Entradas", 10, "Muy fácil", [...melon, ...ham], ["pimienta negra (opcional)"], ["Enfriá bien el melón y cortalo en gajos.", "Acomodá las fetas de jamón alrededor o sobre el melón.", "Serví enseguida como entrada fresca."], "🍈", "green"));
 
-  if (fruit.length >= 2) {
+  if (fruit.length >= 2 && !(melon.length && ham.length)) {
     add(make(items,"Ensalada fresca de frutas","Postres",15,"Muy fácil",fruit,["jugo de naranja, limón o miel (opcionales)"],["Lavá bien las frutas y pelá las que lo necesiten.","Retirá semillas y carozos; cortá todo en trozos parejos.","Mezclá con suavidad y enfriá antes de servir."],"🍓","peach"));
     add(make(items,"Brochetas de frutas","Merienda",15,"Muy fácil",fruit,["chocolate derretido o yogur (opcionales)"],["Lavá y cortá las frutas en cubos grandes.","Ensartá alternando colores y texturas en palitos aptos para alimentos.","Serví frías; si agregás chocolate, fundilo aparte y usalo como cobertura."],"🍡","yellow"));
-  } else if (fruit.length === 1) {
+  } else if (fruit.length === 1 && !(melon.length && ham.length)) {
     const f = fruit[0];
     add(make(items,"Fruta asada o al horno","Postres",20,"Muy fácil",[f],["canela, miel o azúcar (opcionales)"],["Lavá la fruta; cortala en mitades o gajos y retirale semillas o carozo.","Ponela en una fuente apta para horno. Si está muy seca, agregá una cucharada de agua.","Horneá a 180 °C hasta que esté tierna. Serví tibia."],"🍎","peach"));
     add(make(items,"Compota simple de fruta","Postres",20,"Fácil",[f],["agua, canela o azúcar (opcionales)"],["Cortá la fruta en cubos pequeños.","Ponela en una olla a fuego bajo con un chorrito de agua y tapá.","Cociná, revolviendo, hasta que se desarme y quede tierna. Enfriá antes de servir."],"🍑","yellow"));
@@ -126,5 +126,5 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
 
   // Do not invent a recipe for an unrecognized/non-food item. The app can still explain that
   // it needs a more specific food name rather than presenting an unsafe or nonsensical dish.
-  return candidates.slice(0, 2).map((r, i) => ({ ...r, id: -(i + 1) }));
+  return candidates.slice(0, 6).map((r, i) => ({ ...r, id: -(i + 1) }));
 }
