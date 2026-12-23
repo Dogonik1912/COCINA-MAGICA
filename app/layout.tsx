@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import RegisterServiceWorker from "./register-sw";
 
-const shareImage = "https://cocina-magica-elgallegodogonik5-4647.vercel.app/images/cocina-magica-header.webp";
+const shareImage = "https://cocina-magica.vercel.app/images/cocina-magica-header.webp";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = {\n  metadataBase: new URL("https://cocina-magica.vercel.app"),
   title: "Cocina Mágica",
   description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa.",
   applicationName: "Cocina Mágica",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "es_AR",
-    url: "https://cocina-magica-elgallegodogonik5-4647.vercel.app/",
+    url: "https://cocina-magica.vercel.app/",
     siteName: "Cocina Mágica",
     title: "Cocina Mágica",
     images: [{ url: shareImage, width: 1200, height: 630, alt: "Cocina Mágica" }],
