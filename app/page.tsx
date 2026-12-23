@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { composeRecipes } from "../lib/recipe-engine";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 type Recipe = {
   id: number; name: string; category: string; time: number; level: string;
-  ingredients: string[]; amounts?: string[]; extras?: string[]; description: string; steps: string[]; prepTime?: number; cookTime?: number; servings?: number;
+  ingredients: string[]; amounts?: string[]; extras?: string[]; missing?: string[]; description: string; steps: string[]; prepTime?: number; cookTime?: number; servings?: number;
   emoji: string; color: string; photo?: string;
 };
 
@@ -93,102 +94,12 @@ export default function Home() {
     setEntry("");
   };
 
-  const generatedRecipes = useMemo((): Recipe[] => {
-    if (!items.length) return [];
-    const words = items.map(normalize);
-    const has = (...terms: string[]) => words.some((item) => terms.some((term) => item.includes(normalize(term))));
-    const chosen = items.join(", ");
-    const actual = (...terms: string[]) => items.filter((item) => terms.some((term) => normalize(item).includes(normalize(term))));
-    const make = (name: string, category: string, time: number, level: string, needed: string[], optional: string[], steps: string[], emoji: string, color: string): Omit<Recipe, "id"> | null => {
-      const used = actual(...needed);
-      if (!used.length) return null;
-      return {
-        name, category, time, level, ingredients: used,
-        amounts: used.map(() => "A gusto"),
-        extras: optional,
-        description: `Preparación basada en los ingredientes disponibles: ${used.join(", ")}. Los demás ingredientes de tu lista no se agregan si no corresponden a este plato.`,
-        steps, emoji, color
-      };
-    };
-    const candidates: Array<Omit<Recipe, "id"> | null> = [];
+  const generatedRecipes = useMemo((): Recipe[] => composeRecipes(items).map((recipe, index) => ({
+    ...recipe,
+    photo: recipePhotos[[22, 20][index] ?? 12],
+  })), [items]);
 
-    // Recetas concretas: solo se muestran cuando hay al menos un ingrediente central presente.
-    if (has("melon", "melón")) candidates.push(make(
-      "Melón con jamón", "Almuerzo", 10, "Muy fácil", ["melon", "melón"],
-      has("jamon", "jamón") ? [] : ["jamón serrano o cocido (opcional)"],
-      ["Cortá el melón frío en gajos o cubos.", "Si tenés jamón, envolvé los gajos o acomodalo en fetas junto al melón.", "Serví bien frío como entrada fresca. No necesita cocción."],
-      "🍈", "green"
-    ));
-    if (has("huevo", "huevos") && has("vino", "vino blanco", "vino dulce") && has("azucar", "azúcar")) candidates.push(make(
-      "Ponche de huevo y vino", "Postres", 20, "Intermedio", ["huevo", "huevos", "vino", "azucar", "azúcar"],
-      ["canela o vainilla (opcional)"],
-      ["Separá las yemas y mezclalas con el azúcar hasta que la preparación esté clara y espesa.", "Agregá el vino de a poco mientras batís.", "Cociná a baño María a fuego bajo, batiendo continuamente, hasta que espese y alcance 71 °C. No lo sirvas con huevo crudo.", "Dejá entibiar y serví en copas. Usá huevos pasteurizados si no podés controlar la temperatura."],
-      "🥂", "yellow"
-    ));
-    if (has("huevo", "huevos") && has("vino", "vino blanco", "vino dulce") && has("azucar", "azúcar")) candidates.push(make(
-      "Sambayón casero", "Postres", 18, "Avanzado", ["huevo", "huevos", "vino", "azucar", "azúcar"],
-      ["una pizca de canela (opcional)"],
-      ["Usá solamente las yemas y batilas con el azúcar en un bol resistente al calor.", "Incorporá el vino de a poco.", "Llevá a baño María sin que el bol toque el agua y batí constantemente hasta obtener una crema aireada y espesa; debe llegar a 71 °C.", "Serví tibio o frío. No consumas la preparación si el huevo quedó crudo."],
-      "🍮", "peach"
-    ));
-    if (has("frutilla", "frutillas", "banana", "manzana", "pera", "durazno", "naranja", "uva", "kiwi", "anana", "ananá", "melon", "melón")) {
-      candidates.push(make("Ensalada de frutas de estación", "Postres", 15, "Muy fácil",
-        ["frutilla", "frutillas", "banana", "manzana", "pera", "durazno", "naranja", "uva", "kiwi", "anana", "ananá", "melon", "melón"],
-        ["azúcar o jugo de naranja, opcional"],
-        ["Lavá bien las frutas y pelá las que lo necesiten.", "Cortalas en cubos parejos y retirales semillas y carozos.", "Mezclá suavemente y enfriá antes de servir. Endulzá solo si hace falta."],
-        "🍓", "peach"
-      ));
-      candidates.push(make("Compota de frutas", "Postres", 25, "Fácil",
-        ["manzana", "pera", "durazno", "ciruela", "banana", "frutilla", "melon", "melón"],
-        ["azúcar, canela o unas gotas de limón (opcionales)"],
-        ["Cortá la fruta en trozos y ponela en una olla con dos cucharadas de agua.", "Cociná tapado a fuego bajo, revolviendo, hasta que esté tierna.", "Si querés, agregá azúcar o canela. Dejá enfriar y serví sola o con yogur."],
-        "🍑", "yellow"
-      ));
-    }
-    if (has("huevo", "huevos") && has("azucar", "azúcar") && has("leche")) candidates.push(make(
-      "Flan casero", "Postres", 55, "Intermedio", ["huevo", "huevos", "azucar", "azúcar", "leche"],
-      ["esencia de vainilla (opcional)"],
-      ["Batí los huevos con la leche y parte del azúcar, sin incorporar demasiado aire.", "Con el resto del azúcar prepará un caramelo y distribuílo en una flanera.", "Volcá la mezcla y cociná a baño María en horno medio hasta que el centro esté apenas firme.", "Enfriá completamente antes de desmoldar."],
-      "🍮", "yellow"
-    ));
-    if (has("banana", "manzana", "pera", "durazno", "frutilla", "ciruela") && has("azucar", "azúcar", "miel")) candidates.push(make(
-      "Fruta caramelizada a la sartén", "Postres", 15, "Fácil", ["banana", "manzana", "pera", "durazno", "frutilla", "ciruela"],
-      ["azúcar o miel, si no están en tu lista", "canela (opcional)"],
-      ["Cortá la fruta en rodajas o cubos.", "Ponela en una sartén a fuego medio-bajo con una cucharadita de azúcar o miel y una cucharada de agua.", "Cociná unos minutos hasta que se ablande y tome brillo. Serví tibia."],
-      "🍎", "peach"
-    ));
-    if (has("jamon", "jamón") && has("queso", "muzarella", "mozzarella")) candidates.push(make(
-      "Rollitos de jamón y queso", "Merienda", 12, "Muy fácil", ["jamon", "jamón", "queso", "muzarella", "mozzarella"],
-      ["orégano (opcional)"],
-      ["Extendé las fetas de jamón y colocá queso en el centro.", "Enrollá y calentá en sartén tapada o al horno hasta que el queso se funda.", "Dejá reposar un minuto y serví."],
-      "🧀", "peach"
-    ));
-    if (has("huevo", "huevos") && has("queso", "muzarella", "mozzarella")) candidates.push(make(
-      "Tortilla de huevo y queso", "Cena", 15, "Fácil", ["huevo", "huevos", "queso", "muzarella", "mozzarella"],
-      ["tomate o hierbas, opcionales"],
-      ["Batí los huevos y mezclalos con el queso.", "Volcá en una sartén antiadherente a fuego bajo.", "Cociná hasta que el centro esté firme y el huevo completamente cocido."],
-      "🍳", "yellow"
-    ));
 
-    // Para ingredientes sueltos, ofrecer preparaciones honestas basadas en ellos,
-    // sin afirmar que todos los elementos de la lista forman parte de la receta.
-    if (!candidates.some(Boolean)) {
-      const produce = actual("zanahoria", "zapallito", "zucchini", "berenjena", "morrón", "pimiento", "tomate", "cebolla", "acelga", "espinaca", "brócoli", "coliflor", "choclo", "calabaza", "zapallo", "papa");
-      if (produce.length) candidates.push({
-        name: "Verduras al horno con sus condimentos", category: "Cena", time: 30, level: "Fácil",
-        ingredients: produce, amounts: produce.map(() => "A gusto"), extras: ["aceite y hierbas, opcionales"],
-        description: `Una guarnición hecha con ${produce.join(", ")}; no requiere incorporar ingredientes que no tengas.`,
-        steps: ["Lavá y cortá las verduras en trozos de tamaño similar.", "Distribuilas en una fuente; agregá un chorrito de agua si no tenés aceite.", "Horneá a 200 °C, dando vuelta a mitad de cocción, hasta que estén tiernas y doradas."],
-        emoji: "🥕", color: "green"
-      });
-    }
-    const unique = candidates.filter((r): r is Omit<Recipe, "id"> => Boolean(r))
-      .filter((r, index, all) => all.findIndex((x) => x.name === r.name) === index)
-      .slice(0, 6);
-    return unique.map((recipe, index) => ({
-      ...recipe, id: -(index + 1), photo: recipePhotos[[22, 20, 21, 6, 10, 5][index] ?? 12]
-    }));
-  }, [items]);
 
   const results = useMemo(() => {
     const catalog = recipes.map((r) => {
@@ -270,12 +181,12 @@ export default function Home() {
 
       <section className="recipes-section" id="recipes">
         <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p></div><span className="recipe-count">{results.length} recetas</span></div>
-        <div className="filters"><div className="categories">{["Todas", "Desayuno", "Almuerzo", "Merienda", "Cena", "Postres"].map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "category active" : "category"}>{c}</button>)}</div><label className="available-toggle"><input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)}/><span className="switch"></span>Solo con lo que tengo</label></div>
+        <div className="filters"><div className="categories">{["Todas", "Desayuno", "Almuerzo", "Merienda", "Cena", "Postres", "Entradas", "Bebidas"].map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "category active" : "category"}>{c}</button>)}</div><label className="available-toggle"><input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)}/><span className="switch"></span>Solo con lo que tengo</label></div>
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Avanzado"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
             <div className={`recipe-visual ${r.color}`}><img className="recipe-photo" src={r.photo ?? recipePhotos[r.id]} alt={r.name} loading="lazy" /><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
-            <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${items.length} ingredientes incluidos` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>Receta personalizada</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
+            <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
         {results.length === 0 && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Probá agregar otro ingrediente o desactivá «Solo con lo que tengo» para ver recetas con algunos ingredientes extra.</p></div>}
@@ -283,7 +194,7 @@ export default function Home() {
 
       {installHelp && <div className="install-help-backdrop" onClick={() => setInstallHelp(false)}><section className="install-help" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setInstallHelp(false)}>×</button><h3>Instalá Cocina Mágica</h3><p>Desde el menú de tu navegador elegí <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla principal”</b>. Si todavía no aparece esa opción, probá nuevamente cuando la página termine de cargar.</p><button className="view-recipe" onClick={() => setInstallHelp(false)}>Entendido</button></section></div>}\n      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><p>Hecho para disfrutar más el momento de cocinar.</p><span>© 2026 COCINA MÁGICA</span></footer>
 
-      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}>{active.emoji}</div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}{active.servings ? <span>🍽️ Porciones: {active.servings}</span> : null}</div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{active.amounts?.[idx] ?? "A gusto"}</b> {i}</li>)}</ul>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}</div><div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
+      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}>{active.emoji}</div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}{active.servings ? <span>🍽️ Porciones: {active.servings}</span> : null}</div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{active.amounts?.[idx] ?? "A gusto"}</b> {i}</li>)}</ul>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}{active.missing?.length ? <p className="optional-ingredients">Faltantes necesarios: {active.missing.join(", ")}</p> : null}</div><div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
     </main>
   );
 }
