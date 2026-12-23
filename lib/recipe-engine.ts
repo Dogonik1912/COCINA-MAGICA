@@ -6,7 +6,7 @@ export type GeneratedRecipe = {
   description: string; steps: string[]; emoji: string; color: string; photo?: string;
 };
 
-const normalize = (s: string) => s.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim().replace(/\\s+/g, " ");
+const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 
 type Role = "protein" | "vegetable" | "fruit" | "starch" | "dairy" | "legume" | "sweet" | "seasoning" | "liquid" | "nut" | "unknown";
 const aliases: Record<Exclude<Role, "unknown">, string[]> = {
@@ -22,14 +22,13 @@ const aliases: Record<Exclude<Role, "unknown">, string[]> = {
   nut: ["nuez","nueces","almendra","almendras","mani","cacahuate","avellana","pistacho","chia","sesamo","semillas de girasol","semillas de zapallo"],
 };
 const classify = (value: string): Role => {
-  const v = normalize(value).replace(/^\\d+[\\s,.]*/, "");
+  const v = normalize(value).replace(/^\d+[\s,.]*/, "");
   for (const role of Object.keys(aliases) as Exclude<Role,"unknown">[]) {
     if (aliases[role].some((a) => v === normalize(a) || v === normalize(a) + "s")) return role;
   }
   return "unknown";
 };
 const select = (items: string[], role: Role) => items.filter((x) => classify(x) === role);
-const has = (items: string[], ...roles: Role[]) => roles.some((r) => items.some((x) => classify(x) === r));
 
 function recipe(items: string[], name: string, category: string, time: number, level: string, emoji: string, color: string, steps: string[], extras: string[] = []): GeneratedRecipe {
   return { id: 0, name, category, time, level, ingredients: items, amounts: items.map(() => "A gusto"), extras, missing: [],
@@ -52,7 +51,6 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const sweets = select(items, "sweet"), nuts = select(items, "nut");
   const food = items.filter((x) => !["seasoning","liquid"].includes(classify(x)));
   const savory = food.some((x) => ["protein","vegetable","starch","dairy","legume"].includes(classify(x)));
-  const sweetOnly = food.length > 0 && food.every((x) => ["fruit","dairy","starch","nut"].includes(classify(x))) && (fruits.length > 0 || sweets.length > 0);
   const out: GeneratedRecipe[] = [];
   const add = (r: GeneratedRecipe) => { if (!out.some((x) => x.name === r.name)) out.push(r); };
 
