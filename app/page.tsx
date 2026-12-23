@@ -82,7 +82,7 @@ export default function Home() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const addIngredient = (value: string) => {
-    const incoming = value.split(/[,;\\n]+/).map((part) => part.trim().replace(/^[•\\-]+|[,;]+$/g, "").trim()).filter(Boolean);
+    const incoming = value.split(/[,;\n]+/).map((part) => part.trim().replace(/^[•-]+|[,;]+$/g, "").trim()).filter(Boolean);
     if (incoming.length) setItems((old) => {
       const next = [...old];
       for (const clean of incoming) {
