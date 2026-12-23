@@ -7,7 +7,7 @@ type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Pro
 type Recipe = {
   id: number; name: string; category: string; time: number; level: string;
   ingredients: string[]; amounts?: string[]; extras?: string[]; description: string; steps: string[]; prepTime?: number; cookTime?: number; servings?: number;
-  emoji: string; color: string;
+  emoji: string; color: string; photo?: string;
 };
 
 const recipes: Recipe[] = [
@@ -152,19 +152,26 @@ export default function Home() {
       ];
     }
 
+    const photoFor = (name: string, index: number) => {
+      const n = normalize(name);
+      // Cada propuesta recibe una fotografía culinaria propia, elegida por el plato.
+      if (n.includes("empanad") || n.includes("rollitos")) return index === 0 ? recipePhotos[14] : recipePhotos[10];
+      if (n.includes("canastita") || n.includes("tarta")) return recipePhotos[10];
+      if (n.includes("fruta tibia") || n.includes("manzana")) return recipePhotos[22];
+      if (n.includes("crumble") || n.includes("budin") || n.includes("muffin")) return n.includes("muffin") ? recipePhotos[4] : recipePhotos[20];
+      if (n.includes("tortilla")) return recipePhotos[6];
+      if (n.includes("papas rellenas")) return recipePhotos[2];
+      if (n.includes("pastel gratinado") || n.includes("pastel de papa")) return recipePhotos[16];
+      if (n.includes("pasta") || n.includes("fideo") || n.includes("tallar")) return index === 0 ? recipePhotos[9] : recipePhotos[13];
+      if (n.includes("arroz")) return index === 0 ? recipePhotos[15] : recipePhotos[21];
+      if (n.includes("salteado")) return index === 0 ? recipePhotos[5] : recipePhotos[8];
+      if (n.includes("medallones")) return recipePhotos[1];
+      return index === 0 ? recipePhotos[12] : recipePhotos[19];
+    };
     return pair.map((recipe, index) => ({
-      ...recipe, id: -(index + 1), ingredients: [...items], amounts: items.map(() => "A gusto"),
+      ...recipe, id: -(index + 1), photo: photoFor(recipe.name, index), ingredients: [...items], amounts: items.map(() => "A gusto"),
       description: `Preparación pensada a partir de tus ingredientes: ${chosen}. No es una receta genérica del catálogo.`
     }));
-  }, [items]);
-
-  const customPhoto = useMemo(() => {
-    if (!items.length) return recipePhotos[8];
-    const best = recipes.map((r) => ({
-      id: r.id,
-      score: r.ingredients.filter((ingredient) => items.some((item) => normalize(item).includes(normalize(ingredient)) || normalize(ingredient).includes(normalize(item)))).length
-    })).sort((a, b) => b.score - a.score)[0];
-    return best && best.score > 0 ? recipePhotos[best.id] : recipePhotos[8];
   }, [items]);
 
   const results = useMemo(() => {
@@ -248,7 +255,7 @@ export default function Home() {
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Avanzado"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
-            <div className={`recipe-visual ${r.color}`}><img className="recipe-photo" src={r.id === -1 && r.name.toLowerCase().includes("papas rellenas") ? recipePhotos[2] : r.id === -2 && r.name.toLowerCase().includes("pastel gratinado") ? recipePhotos[16] : r.id < 0 ? customPhoto : recipePhotos[r.id]} alt={r.name} loading="lazy" /><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
+            <div className={`recipe-visual ${r.color}`}><img className="recipe-photo" src={r.photo ?? recipePhotos[r.id]} alt={r.name} loading="lazy" /><span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
             <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${items.length} ingredientes incluidos` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>Receta personalizada</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
