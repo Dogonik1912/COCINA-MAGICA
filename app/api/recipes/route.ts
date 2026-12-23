@@ -18,7 +18,7 @@ type GeneratedRecipe = {
   color: string;
 };
 
-const MODEL = "openai/gpt-5.2";
+const MODEL = "openai/gpt-oss-120b";
 const categories = new Set(["Desayuno", "Almuerzo", "Merienda", "Cena", "Postres", "Entradas", "Bebidas"]);
 const levels = new Set(["Muy fácil", "Fácil", "Intermedio", "Avanzado"]);
 const requestWindow = 60_000;
@@ -103,9 +103,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Cada ingrediente debe tener como máximo 80 caracteres." }, { status: 400 });
     }
 
-    const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+    const token = process.env.GROQ_API_KEY;
     if (!token) {
-      return NextResponse.json({ error: "El motor inteligente todavía no está habilitado en el servidor. Revisá la autenticación de AI Gateway en Vercel." }, { status: 503 });
+      return NextResponse.json({ error: "El motor inteligente gratuito todavía no está conectado. Falta configurar GROQ_API_KEY en Vercel." }, { status: 503 });
     }
 
     const system = `Sos un chef y tecnólogo de alimentos experto en cocina casera argentina y latinoamericana. Tu tarea es crear recetas culinariamente reales, seguras, variadas y realizables a partir de ingredientes escritos libremente por una persona. No dependas de catálogos cerrados ni inventes que un ingrediente fue aportado.
@@ -126,7 +126,7 @@ Reglas obligatorias:
 - Seguridad: no recomiendes consumir huevo, carne, pescado ni alcohol crudos de forma insegura. En preparaciones con huevo, indicá cocción segura; carnes y pescados deben cocinarse completamente. Aclará alérgenos o precauciones relevantes en description si corresponde.
 - No asumas equipamiento especial. Evitá técnicas profesionales innecesarias.`;
 
-    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${token}`,
@@ -148,7 +148,7 @@ Reglas obligatorias:
       const detail = await response.text().catch(() => "");
       console.error("AI Gateway request failed:", response.status, detail.slice(0, 500));
       if (response.status === 401) return NextResponse.json({ error: "AI Gateway no autorizó la solicitud. Revisá la conexión de Vercel." }, { status: 503 });
-      if (response.status === 402 || response.status === 403) return NextResponse.json({ error: "El crédito gratuito de IA no está habilitado para este equipo. Vercel puede requerir verificar un medio de pago o disponer de crédito." }, { status: 503 });
+      if (response.status === 402 || response.status === 403) return NextResponse.json({ error: "El proveedor rechazó la solicitud. Verificá que tu cuenta siga en el plan gratuito y que el modelo esté habilitado." }, { status: 503 });
       if (response.status === 429) return NextResponse.json({ error: "El servicio de recetas está ocupado. Esperá un momento y volvé a intentar." }, { status: 429 });
       return NextResponse.json({ error: "No pudimos generar las recetas en este momento. Intentá nuevamente." }, { status: 502 });
     }
