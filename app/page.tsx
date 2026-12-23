@@ -107,6 +107,7 @@ export default function Home() {
       </header>
 
       <section className="hero">
+        <img className="hero-photo" src="/images/cocina-magica-header.webp" alt="Cocina Mágica: ingredientes y platos caseros" />
         <div className="hero-copy">
           <span className="eyebrow"><i /> TU COCINA, TU MAGIA</span>
           <h1>¿Qué cocinamos<br/><em>hoy?</em></h1>
