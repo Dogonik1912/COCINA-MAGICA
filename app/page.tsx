@@ -200,7 +200,10 @@ export default function Home() {
       .filter((r) => level === "Todos" || r.level === level)
       .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
       .sort((a, b) => b.matched - a.matched || a.time - b.time);
-    const personal = generatedRecipes\n      .filter((r) => category === "Todas" || r.category === category)\n      .filter((r) => level === "Todos" || r.level === level)\n      .map((r) => ({ ...r, matched: r.ingredients.length, missing: [] }));
+    const personal = generatedRecipes
+      .filter((r) => category === "Todas" || r.category === category)
+      .filter((r) => level === "Todos" || r.level === level)
+      .map((r) => ({ ...r, matched: r.ingredients.length, missing: [] }));
     return [...personal, ...catalog];
   }, [items, category, level, onlyAvailable, generatedRecipes]);
 
