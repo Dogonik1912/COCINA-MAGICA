@@ -67,17 +67,22 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   // Prioritize this requested sweet-savoury pairing over generic fruit ideas.
   const melon = find(items, ["melon"]);
   const ham = find(items, ["jamon"]);
-  if (melon.length && ham.length) add(make(items, "Melón con jamón", "Entradas", 10, "Muy fácil", [...melon, ...ham], ["pimienta negra (opcional)"], ["Enfriá bien el melón y cortalo en gajos.", "Acomodá las fetas de jamón alrededor o sobre el melón.", "Serví enseguida como entrada fresca."], "🍈", "green"));
+  if (melon.length) add(make(items, "Melón con jamón", "Entradas", 10, "Muy fácil", [...melon, ...ham], ham.length ? ["pimienta negra (opcional)"] : ["jamón serrano o cocido (opcional)", "pimienta negra (opcional)"], ["Enfriá bien el melón y cortalo en gajos.", "Si tenés jamón, acomodá las fetas alrededor o sobre el melón; si no, serví el melón solo como entrada fresca.", "Serví enseguida."], "🍈", "green"));
 
-  if (fruit.length >= 2 && !(melon.length && ham.length)) {
+  if (fruit.length >= 2 && !melon.length) {
     add(make(items,"Ensalada fresca de frutas","Postres",15,"Muy fácil",fruit,["jugo de naranja, limón o miel (opcionales)"],["Lavá bien las frutas y pelá las que lo necesiten.","Retirá semillas y carozos; cortá todo en trozos parejos.","Mezclá con suavidad y enfriá antes de servir."],"🍓","peach"));
     add(make(items,"Brochetas de frutas","Merienda",15,"Muy fácil",fruit,["chocolate derretido o yogur (opcionales)"],["Lavá y cortá las frutas en cubos grandes.","Ensartá alternando colores y texturas en palitos aptos para alimentos.","Serví frías; si agregás chocolate, fundilo aparte y usalo como cobertura."],"🍡","yellow"));
-  } else if (fruit.length === 1 && !(melon.length && ham.length)) {
+  } else if (fruit.length === 1 && !melon.length) {
     const f = fruit[0];
     add(make(items,"Fruta asada o al horno","Postres",20,"Muy fácil",[f],["canela, miel o azúcar (opcionales)"],["Lavá la fruta; cortala en mitades o gajos y retirale semillas o carozo.","Ponela en una fuente apta para horno. Si está muy seca, agregá una cucharada de agua.","Horneá a 180 °C hasta que esté tierna. Serví tibia."],"🍎","peach"));
     add(make(items,"Compota simple de fruta","Postres",20,"Fácil",[f],["agua, canela o azúcar (opcionales)"],["Cortá la fruta en cubos pequeños.","Ponela en una olla a fuego bajo con un chorrito de agua y tapá.","Cociná, revolviendo, hasta que se desarme y quede tierna. Enfriá antes de servir."],"🍑","yellow"));
   }
 
+  const wine = find(items, ["vino"]);
+  const sugar = find(items, ["azucar","miel"]);
+  if (egg.length && wine.length && sugar.length) {
+    add(make(items, "Ponche de huevo y vino", "Bebidas", 20, "Intermedio", [...egg, ...wine, ...sugar], ["canela o vainilla (opcionales)"], ["Separá las yemas y batilas con el azúcar hasta integrar.", "Agregá el vino de a poco mientras batís.", "Cociná a baño María, batiendo constantemente, hasta que la mezcla alcance 71 °C; no consumas huevo crudo.", "Serví tibio o enfriá rápidamente y refrigerá."], "🥂", "yellow"));
+  }
   const citrus = find(items, ["naranja","mandarina","limon","lima","pomelo"]);
   if (citrus.length) {
     add(make(items, "Jugo natural exprimido", "Bebidas", 5, "Muy fácil", citrus, ["agua fría o hielo (opcionales)"], ["Lavá la fruta y cortala por la mitad.", "Exprimí y retirá las semillas.", "Serví recién hecho; agregá agua o hielo si preferís un sabor más suave."], "🍊", "yellow"));
