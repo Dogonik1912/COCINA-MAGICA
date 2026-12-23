@@ -39,28 +39,28 @@ const recipes: Recipe[] = [
 
 
 const recipePhotos: Record<number, string> = {
-  1: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85",
-  2: "https://images.unsplash.com/photo-1518013431117-eb1465fa5752?auto=format&fit=crop&w=900&q=85",
-  3: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
-  4: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
-  5: "https://images.unsplash.com/photo-1518013431117-eb1465fa5752?auto=format&fit=crop&w=900&q=85",
-  6: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85",
-  7: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=85",
-  8: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85",
-  9: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85",
-  10: "https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=900&q=85",
-  11: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=900&q=85",
-  12: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=85",
-  13: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=900&q=85",
-  14: "https://images.unsplash.com/photo-1604467715878-83e57e8bc129?auto=format&fit=crop&w=900&q=85",
-  15: "https://images.unsplash.com/photo-1476124369491-e7addf5db371?auto=format&fit=crop&w=900&q=85",
-  16: "https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&w=900&q=85",
-  17: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=900&q=85",
-  18: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=900&q=85",
-  19: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=85",
-  20: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85",
-  21: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85",
-  22: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=900&q=85",
+  1: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85", // Tortilla de papas
+  2: "https://www.bodyip-nutrition.de/cdn/shop/articles/Bratkartoffeln_in_der_Pfanne_mit_Ei_8ef630f9-f722-4385-9cef-f46ec899f0e1.jpg?v=1745268396&width=900", // Papas con huevo
+  3: "https://tastygusto.com/assets/images/1740042974344-doip2i19.webp", // Revuelto de papa y salchicha
+  4: "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85", // Huevos revueltos
+  5: "https://images.unsplash.com/photo-1518013431117-eb1465fa5752?auto=format&fit=crop&w=900&q=85", // Salchichas doradas con papas
+  6: "https://www.migasconamor.com/images/dishes/750/GUCNNKSV.jpg", // Tortilla de huevo
+  7: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=85", // Puré de papas
+  8: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85", // Ensalada tibia de papas y huevo
+  9: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85", // Fideos con salsa casera
+  10: "https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=900&q=85", // Tarta de verduras
+  11: "https://itsonly.recipes/images/recipeimages/hearty-lentil-stew.webp", // Guiso de lentejas
+  12: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=85", // Pollo al horno con papas
+  13: "https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=900&q=85", // Ñoquis de papa caseros
+  14: "https://images.unsplash.com/photo-1604467715878-83e57e8bc129?auto=format&fit=crop&w=900&q=85", // Empanadas salteñas de carne
+  15: "https://www.sandravalvassori.com/wp-content/uploads/2024/02/Risotto-Mushroom-2-352-1152x1536.jpg", // Risotto cremoso de hongos
+  16: "https://falstaff.b-cdn.net/storage/2025/06/Gross-shutterstock_1712006878.jpeg?aspect_ratio=4%3A3&crop_gravity=middle&width=900", // Pastel de papas
+  17: "https://static.wixstatic.com/media/95b729_6a252bf790284c69b37a92215a07f940~mv2.jpg", // Tallarines caseros
+  18: "https://www.cronica.com.ar/files/image/681/681653/69502d0755de2_992_558%21.jpg?d=1778427736&s=76e26f271713204b820a20ef80344df8", // Locro criollo
+  19: "https://www.infobae.com/resizer/v2/EU5YKJMHXZBYXMABIVM5IL5THI.jpg?auth=64fa42ce2fc90df861b29bc9b00cdf1b940b3ca00688084bfa98525d450cf3b4&height=900&quality=85&smart=true&width=1200", // Milanesas napolitanas
+  20: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=900&q=85", // Budín de banana
+  21: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85", // Arroz con leche
+  22: "https://www.terre-de-bougies.com/cdn/shop/files/pomme-au-four.jpg?v=1785761106&width=900", // Manzanas al horno
 };
 
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
