@@ -30,7 +30,7 @@ const groups: Record<string, string[]> = {
 function find(items: string[], terms: string[]) {
   return items.filter((item) => {
     const value = norm(item);
-    return terms.some((term) => value === norm(term) || value.includes(norm(term)));
+    return terms.some((term) => { const candidate = norm(term); return value === candidate || value.startsWith(candidate + " ") || value.endsWith(" " + candidate) || value.includes(" " + candidate + " ") || value.startsWith(candidate + "s"); });
   });
 }
 function group(items: string[], name: string) { return find(items, groups[name] ?? []); }
