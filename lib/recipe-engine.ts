@@ -127,6 +127,10 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     add(recipe(items, "Panqueques caseros", "Desayuno", 25, "Intermedio", "🥞", "yellow",
       ["Mezclá la harina con los huevos y los lácteos o líquidos de tu lista hasta obtener una masa lisa.", "Dejá reposar la mezcla unos minutos para hidratar la harina.", "Cociná porciones finas en sartén caliente, girando cuando aparezcan burbujas y los bordes se despeguen.", "Serví con los ingredientes dulces o salados que hayas ingresado."]));
   }
+  if (starches.some((x) => /harina/i.test(normalize(x))) && proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && dairy.length && (vegetables.length || proteins.length > 1)) {
+    add(recipe(items, "Tarta casera con masa desde cero", "Cena", 75, "Alta", "🥧", "peach",
+      ["Formá una masa con harina, parte de los lácteos y los condimentos ingresados. Trabajá lo justo y dejá reposar en frío.", "Estirá la masa, forrá un molde y precociná unos minutos para que conserve su estructura.", "Prepará el relleno cocinando primero las verduras o proteínas hasta que estén listas.", "Mezclá el relleno con los huevos y lácteos restantes, volcá sobre la masa y horneá a 180 °C hasta que el centro esté firme y la superficie dorada.", "Dejá reposar antes de cortar para que el relleno se asiente."]));
+  }
   if (starches.some((x) => /harina/i.test(normalize(x))) && proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && sweets.length && !dairy.length) {
     add(recipe(items, "Galletas caseras", "Postres", 35, "Intermedio", "🍪", "peach",
       ["Mezclá la harina con el endulzante y los huevos hasta formar una masa que se pueda manipular.", "Formá pequeñas porciones y acomodalas separadas en una placa.", "Horneá a 175 °C hasta que los bordes estén firmes y apenas dorados. Dejá enfriar antes de mover."]));
