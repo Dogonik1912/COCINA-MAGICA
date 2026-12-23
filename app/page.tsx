@@ -79,6 +79,26 @@ export default function Home() {
     else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
 
+  const installApp = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") setInstallPrompt(null);
+      return;
+    }
+    setInstallHelp(true);
+  };
+
+  const shareApp = async () => {
+    const url = window.location.origin;
+    const text = "Descubrí qué cocinar con lo que tenés en casa en Cocina Mágica.";
+    if (navigator.share) {
+      try { await navigator.share({ title: "Cocina Mágica", text, url }); } catch {}
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank");
+    }
+  };
+
   return (
     <main>
       <header className="topbar">
