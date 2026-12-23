@@ -56,7 +56,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
 
   // Main dishes: choose a technique that can use the whole supplied savory basket.
   if (savory && proteins.length && vegetables.length) {
-    if (starches.length) add(recipe(items, "Salteado completo con guarnición", "Almuerzo", 35, "Intermedio", "🥘", "green",
+    if (starches.length) add(recipe(items, `${starches[0]} salteado con ${[...proteins, ...vegetables].join(", ")}`, "Almuerzo", 35, "Intermedio", "🥘", "green",
       ["Prepará primero los ingredientes: cortá las verduras y la proteína en tamaños parejos. Si hay arroz, pasta o cereal, cocinalo según su envase.", "Cociná la proteína en una sartén amplia con el aceite o condimento que hayas incluido, hasta que esté completamente cocida.", "Incorporá las verduras más firmes primero y luego las más tiernas. Salteá hasta que queden cocidas pero no deshechas.", "Sumá el cereal o la pasta ya cocidos, mezclá para integrar y calentá todo. Ajustá con los condimentos de tu lista."]));
     add(recipe(items, "Guiso casero de proteína y verduras", "Cena", 55, "Intermedio", "🍲", "green",
       ["Cortá la proteína y las verduras en trozos similares; reservá por separado los ingredientes crudos.", "Dorá la proteína en una olla. Agregá las verduras más firmes y cociná unos minutos.", "Añadí agua o caldo solo si está entre tus ingredientes; si no, tapá y cociná a fuego bajo para que las verduras liberen su jugo.", "Cociná a hervor suave hasta que todo esté bien cocido y tierno. Incorporá los ingredientes delicados al final."]));
