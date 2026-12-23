@@ -1,0 +1,13 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Cocina Mágica | Ideas ricas con lo que tenés",
+  description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa.",
+  applicationName: "Cocina Mágica",
+};
+export const viewport: Viewport = { themeColor: "#fff8ee", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="es-AR"><body>{children}</body></html>;
+}
