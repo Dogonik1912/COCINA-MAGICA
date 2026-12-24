@@ -263,11 +263,53 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
        "Terminá la cocción hasta que el huevo esté seguro y serví de inmediato."]));
   }
 
+
+  if (starches.some((x) => /harina|avena/i.test(normalize(x))) && proteins.some((x) => /huevo/i.test(normalize(x))) && dairy.some((x) => /leche|yogur/i.test(normalize(x)))) {
+    add(recipe(items, "Panqueques caseros", "Desayuno", 25, "Fácil", "🥞", "yellow",
+      ["Mezclá harina o avena molida con los huevos y la leche de a poco hasta obtener una mezcla fluida, sin grumos.", "Dejá reposar 10 minutos para hidratar la harina. Ajustá la consistencia con el líquido disponible.", "Calentá una sartén antiadherente apenas aceitada. Volcá un cucharón pequeño y girá para formar una capa fina.", "Cociná a fuego medio hasta que los bordes se despeguen; da vuelta y cociná brevemente del otro lado.", "Repetí con el resto. Serví con fruta o endulzante de tu lista, si los tenés."]));
+  }
+  if (vegetables.length && proteins.some((x) => /huevo/i.test(normalize(x))) && starches.some((x) => /harina/i.test(normalize(x)))) {
+    add(recipe(items, "Buñuelos de verduras", "Almuerzo", 30, "Intermedio", "🥬", "green",
+      ["Lavá y cortá finamente las verduras. Cociná apenas las hojas y escurrilas muy bien; rallá las verduras firmes.", "Mezclá con huevo y harina hasta lograr una pasta espesa. Condimentá con lo disponible.", "Calentá una capa baja de aceite en una sartén a fuego medio. No dejes que humee.", "Colocá cucharadas separadas y cociná por ambos lados hasta que estén doradas y cocidas en el centro.", "Retirá sobre rejilla o papel y no apiles mientras estén calientes."]));
+  }
+  if (starches.some((x) => /pan$/i.test(normalize(x))) && dairy.some((x) => /leche/i.test(normalize(x))) && proteins.some((x) => /huevo/i.test(normalize(x))) && sweets.length) {
+    add(recipe(items, "Budín de pan casero", "Postres", 65, "Fácil", "🍮", "peach",
+      ["Cortá el pan en trozos y colocálo en un recipiente. Verté la leche y dejá que se hidrate.", "Deshacé el pan con un tenedor. Incorporá los huevos y el endulzante disponible.", "Volcá en una budinera apta para horno. Si tenés caramelo, cubrí previamente la base; si no, aceitá o enmantecá el molde.", "Cociná a baño María en horno a 160–170 °C hasta que el centro esté firme, aproximadamente 45–55 minutos.", "Enfriá por completo y refrigerá antes de desmoldar."]));
+  }
+  if (fruits.some((x) => /banana|platano/i.test(normalize(x))) && proteins.some((x) => /huevo/i.test(normalize(x))) && !dairy.length) {
+    add(recipe(items, "Panqueques de banana y huevo", "Desayuno", 15, "Fácil", "🍌", "yellow",
+      ["Pisá la banana madura hasta obtener un puré.", "Agregá los huevos y mezclá. Si tenés avena, incorporá un poco para dar firmeza.", "Calentá una sartén antiadherente a fuego bajo y aceitá apenas si está disponible.", "Colocá porciones pequeñas y esperá a que los bordes se afirmen antes de girar.", "Cociná del otro lado hasta que el centro esté firme."]));
+  }
+  if (legumes.length && (starches.some((x) => /harina|avena|pan rallado/i.test(normalize(x))) || proteins.some((x) => /huevo/i.test(normalize(x))))) {
+    add(recipe(items, "Medallones caseros de legumbres", "Almuerzo", 35, "Intermedio", "🫘", "green",
+      ["Si las legumbres son secas, remojalas y cocinalas hasta que estén tiernas; si son en conserva, enjuagalas y escurrilas.", "Pisá dos tercios de las legumbres y dejá el resto entero para dar textura.", "Incorporá huevo o harina/avena/pan rallado de tu lista de a poco hasta poder formar medallones.", "Formá piezas parejas y llevalas 10 minutos a la heladera.", "Dorá en sartén o en horno a 200 °C, girando con cuidado, hasta que estén calientes y firmes en el centro."]));
+  }
+  if (vegetables.some((x) => /morron|pimiento/i.test(normalize(x))) && starches.some((x) => /arroz/i.test(normalize(x))) && (proteins.length || legumes.length)) {
+    add(recipe(items, "Morrones rellenos de arroz", "Cena", 55, "Intermedio", "🫑", "peach",
+      ["Lavá los morrones, cortá una tapa y retirales semillas y nervaduras.", "Cociná el arroz por separado hasta que esté casi tierno.", "Cociná completamente la carne o proteína cruda antes de mezclarla con el arroz; si usás legumbres cocidas, incorporalas directamente.", "Mezclá el relleno con las verduras y condimentos disponibles. Rellená sin compactar.", "Horneá tapado a 190 °C durante 30–40 minutos, hasta que el morrón esté tierno y el centro bien caliente."]));
+  }
+  if (fruits.length && dairy.some((x) => /yogur|yogurt|ricota|requeson/i.test(normalize(x)))) {
+    add(recipe(items, "Vaso de yogur y frutas de estación", "Merienda", 10, "Muy fácil", "🍓", "peach",
+      ["Lavá cuidadosamente las frutas. Pelá las que lo necesiten y retirales semillas o carozos.", "Cortá la fruta en piezas pequeñas.", "Colocá una capa de yogur o ricota en vasos individuales y alterná con fruta.", "Terminá con semillas o frutos secos de tu lista y mantené refrigerado hasta servir."]));
+  }
+  if (starches.some((x) => /pan$/i.test(normalize(x))) && vegetables.some((x) => /tomate/i.test(normalize(x))) && dairy.some((x) => /queso|muzarella|mozzarella/i.test(normalize(x)))) {
+    add(recipe(items, "Tostadas de tomate y queso", "Merienda", 15, "Fácil", "🍞", "peach",
+      ["Cortá el pan en rebanadas de 1 a 2 cm y tostalo por ambos lados.", "Cortá el tomate en cubitos y escurrí el exceso de líquido.", "Distribuí el tomate sobre las tostadas y agregá el queso disponible.", "Si el queso necesita fundirse, llevá al horno fuerte unos minutos. Serví enseguida."]));
+  }
+  if (proteins.some((x) => /pescado|salmon|merluza/i.test(normalize(x))) && vegetables.length) {
+    add(recipe(items, "Pescado al papillote con verduras", "Cena", 30, "Fácil", "🐟", "green",
+      ["Calentá el horno a 190 °C. Cortá las verduras en láminas finas.", "Colocá cada porción de pescado sobre papel para horno o aluminio apto. Añadí verduras y condimentos.", "Cerrá el paquete dejando espacio para el vapor y sellá los bordes.", "Horneá 12–20 minutos según el grosor. Abrí con cuidado: el vapor quema. El pescado debe quedar opaco y alcanzar 63 °C en el centro.", "Serví inmediatamente con sus jugos."]));
+  }
+  if (vegetables.some((x) => /papa|patata/i.test(normalize(x))) && proteins.some((x) => /huevo/i.test(normalize(x)))) {
+    add(recipe(items, "Ensalada templada de papa y huevo", "Almuerzo", 25, "Fácil", "🥔", "yellow",
+      ["Lavá las papas y cortalas en cubos parejos. Hervilas hasta que estén tiernas pero no se desarmen.", "Cociná los huevos hasta que estén completamente firmes; enfriá, pelá y cortá.", "Escurrí las papas y dejá que pierdan el vapor.", "Mezclá con el huevo y las verduras frescas disponibles. Condimentá solo con ingredientes de tu lista.", "Serví tibia o refrigerá rápidamente si la vas a guardar."]));
+  }
+
   // If every supplied item is recognized but no compatible combination exists, do not fabricate a dish.
   const priority = (name: string) => {
     const n = normalize(name);
     if (/milanesa|empanada|locro|pastel de papas|noquis|tallarines caseros/.test(n)) return 100;
-    if (/pizza|tarta|risotto|arroz con leche|panqueque|guiso nutritivo|guiso de lentejas/.test(n)) return 90;
+    if (/pizza|tarta|risotto|arroz con leche|panqueque|budin de pan|medallones|morrones rellenos|pescado al papillote/.test(n)) return 90;
     if (/omelette|frittata|tortilla|sopa cremosa|gratinadas|compota/.test(n)) return 80;
     if (/ensalada completa|postre de frutas|batido|avena cremosa/.test(n)) return 70;
     if (/salteado|con verduras|con vegetales/.test(n)) return 40;
