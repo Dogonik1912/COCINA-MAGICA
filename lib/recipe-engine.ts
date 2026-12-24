@@ -1,5 +1,5 @@
 export type GeneratedRecipe = {
-  id: number; name: string; category: string; time: number; level: string;
+  id: number; name: string; category: string; time: number; level: string; servings?: number;
   ingredients: string[]; amounts: string[]; extras: string[]; missing: string[];
   description: string; steps: string[]; emoji: string; color: string; photo?: string;
 };
@@ -44,6 +44,22 @@ const recipePhoto = (name: string): string | undefined => {
   return undefined;
 };
 
+function amountForRole(role: Role): string {
+  switch (role) {
+    case "protein": return "250 g aprox.";
+    case "vegetable": return "1 unidad mediana";
+    case "fruit": return "1 unidad";
+    case "starch": return "150 g aprox.";
+    case "dairy": return "100 g o ml aprox.";
+    case "legume": return "150 g cocidas";
+    case "sweet": return "1 cucharada";
+    case "nut": return "20 g";
+    case "seasoning": return "A gusto";
+    case "liquid": return "150 ml";
+    default: return "A gusto";
+  }
+}
+
 function recipe(items: string[], name: string, category: string, time: number, level: string, emoji: string, color: string, steps: string[], extras: string[] = []): GeneratedRecipe {
   const n = normalize(name);
   const relevant = items.filter((item) => {
@@ -68,8 +84,8 @@ function recipe(items: string[], name: string, category: string, time: number, l
   });
   const supporting = items.filter((item) => classify(item) === "seasoning");
   const used = [...new Set([...(relevant.length ? relevant : items.filter((item) => !["seasoning", "liquid"].includes(classify(item)))), ...supporting])];
-  return { id: 0, name, category, time, level, ingredients: used, amounts: used.map((item) => classify(item) === "seasoning" ? "A gusto" : "Cantidad necesaria"), extras, missing: [],
-    description: `Preparación basada en ${used.length} ingrediente(s) de tu lista. Los demás no hace falta mezclarlos.`,
+  return { id: 0, name, category, time, level, servings: 2, ingredients: used, amounts: used.map((item) => amountForRole(classify(item))), extras, missing: [],
+    description: `Preparación orientativa para 2 porciones, basada en ${used.length} ingrediente(s) de tu lista. Ajustá las cantidades según el tamaño de los alimentos y tu gusto.`,
     steps, emoji, color, photo: recipePhoto(name) };
 }
 
@@ -322,5 +338,10 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     if (/salteado|con verduras|con vegetales/.test(n)) return 40;
     return 20;
   };
-  return out.sort((a, b) => priority(b.name) - priority(a.name)).slice(0, 2).map((r, i) => ({ ...r, id: -(i + 1) }));
+  const stableId = (name: string) => {
+    let hash = 2166136261;
+    for (const char of name) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    return -(Math.abs(hash >>> 0) || 1);
+  };
+  return out.sort((a, b) => priority(b.name) - priority(a.name)).slice(0, 6).map((r) => ({ ...r, id: stableId(r.name) }));
 }
