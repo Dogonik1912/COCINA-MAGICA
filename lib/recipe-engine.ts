@@ -44,6 +44,14 @@ const recipePhoto = (name: string): string | undefined => {
   return undefined;
 };
 
+function amountForItem(item: string): string {
+  const name = normalize(item);
+  if (/huevo/.test(name)) return "2 unidades";
+  if (/aceite/.test(name)) return "1 cucharada";
+  if (/sal|pimienta|oregano|comino|pimenton|romero|tomillo|perejil|albahaca|cilantro/.test(name)) return "A gusto";
+  return amountForRole(classify(item));
+}
+
 function amountForRole(role: Role): string {
   switch (role) {
     case "protein": return "250 g aprox.";
@@ -84,7 +92,7 @@ function recipe(items: string[], name: string, category: string, time: number, l
   });
   const supporting = items.filter((item) => classify(item) === "seasoning");
   const used = [...new Set([...(relevant.length ? relevant : items.filter((item) => !["seasoning", "liquid"].includes(classify(item)))), ...supporting])];
-  return { id: 0, name, category, time, level, servings: 2, ingredients: used, amounts: used.map((item) => amountForRole(classify(item))), extras, missing: [],
+  return { id: 0, name, category, time, level, servings: 2, ingredients: used, amounts: used.map((item) => amountForItem(item)), extras, missing: [],
     description: `Preparación orientativa para 2 porciones, basada en ${used.length} ingrediente(s) de tu lista. Ajustá las cantidades según el tamaño de los alimentos y tu gusto.`,
     steps, emoji, color, photo: recipePhoto(name) };
 }
