@@ -367,6 +367,25 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     }
   }
 
+  if (!hasSavoryFood && usable.length > 0 && out.length < 6) {
+    const dessertItems = usable.filter((x) => ["fruit", "dairy", "sweet", "nut", "starch"].includes(classify(x)));
+    if (dessertItems.length >= 2) {
+      add(recipe(items, `Dulce creativo de ${dessertItems.slice(0, 6).join(", ")}`, "Postres", 20, "Fácil", "🍓", "peach", [
+        "Prepará cada ingrediente según su naturaleza: lavá y cortá las frutas, medí los lácteos y troceá los frutos secos o el chocolate.",
+        "Combiná primero los ingredientes que puedan consumirse sin cocción. Si usás harina, huevo u otro ingrediente que requiera cocción, preparalo por separado y cocinalo completamente.",
+        "Elegí una presentación según la mezcla: vaso en capas, fruta tibia, crema fría o preparación horneada cuando los ingredientes lo permitan.",
+        "Endulzá únicamente con los ingredientes incluidos en tu lista y refrigerá los productos perecederos hasta servir."
+      ]));
+    } else {
+      const item = usable[0];
+      add(recipe(items, `Idea dulce con ${item}`, "Merienda", 10, "Muy fácil", "🍎", "peach", [
+        "Lavá y prepará el ingrediente. Si es fruta, retirale las partes no comestibles y cortala como prefieras.",
+        "Servilo fresco si es seguro consumirlo sin cocción o cocinalo con una técnica apropiada para ese alimento.",
+        "Podés acompañarlo con otros ingredientes de tu lista si los agregás; esta propuesta no presupone que tengas azúcar, leche ni otros productos."
+      ]));
+    }
+  }
+
   // If every supplied item is recognized but no compatible combination exists, do not fabricate a dish.
   const priority = (name: string) => {
     const n = normalize(name);
