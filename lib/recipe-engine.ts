@@ -1,5 +1,3 @@
-"use client";
-
 export type GeneratedRecipe = {
   id: number; name: string; category: string; time: number; level: string;
   ingredients: string[]; amounts: string[]; extras: string[]; missing: string[];
