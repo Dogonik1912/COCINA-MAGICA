@@ -181,7 +181,7 @@ export default function Home() {
     const controller = new AbortController();
     setGeneratedRecipes([]);
     setGenerationStatus("loading");
-    setGenerationMessage("La IA está imaginando preparaciones nuevas con tus ingredientes...");
+    setGenerationMessage("Estamos buscando preparaciones posibles con los ingredientes que ingresaste...");
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch("/api/recipes", {
