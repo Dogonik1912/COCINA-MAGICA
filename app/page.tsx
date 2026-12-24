@@ -10,8 +10,7 @@ type DetectedIngredient = { name: string; score: number };
 type VisionDetector = (input: string, options?: { threshold?: number }) => Promise<Array<{ label: string; score: number }>>;
 const visionIngredientMap: Record<string, string> = {
   apple: "manzana", banana: "banana", orange: "naranja", broccoli: "brócoli",
-  carrot: "zanahoria", sandwich: "sándwich", pizza: "pizza", "hot dog": "salchicha",
-  donut: "dona", cake: "torta"
+  carrot: "zanahoria"
 };
 
 type Recipe = {
