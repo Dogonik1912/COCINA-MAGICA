@@ -31,7 +31,6 @@ const classify = (value: string): Role => {
 const select = (items: string[], role: Role) => items.filter((x) => classify(x) === role);
 const isEgg = (s: string) => /\bhuevos?\b/.test(normalize(s));
 const isBread = (s: string) => /\bpan\b|tostada|rebanada/.test(normalize(s));
-const isPotato = (s: string) => /papa|patata/.test(normalize(s));
 const isRice = (s: string) => /arroz/.test(normalize(s));
 const isPasta = (s: string) => /fideo|pasta|tallar|espagueti/.test(normalize(s));
 const isMayoOrSauce = (s: string) => /mayonesa|mostaza|ketchup|salsa/.test(normalize(s));
@@ -117,25 +116,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     }
   }
 
-  // Potato, legumes and protein pairings.
-  if (vegetables.some(isPotato) && eggs.length) {
-    const potato = vegetables.find(isPotato)!;
-    const used = withSeasonings([potato, eggs[0], ...sauces.slice(0, 1)]);
-    add(recipe(items, `Tortilla de ${potato} y huevo`, "Almuerzo", 30, "Fácil", "🥔", "yellow", [
-      `Cortá ${potato} en láminas finas o cubos y cocinala hasta que esté tierna.`,
-      `Batí ${eggs[0]} y mezclalo con la papa.`,
-      "Cociná a fuego bajo hasta que el huevo esté completamente firme. Serví con la salsa ingresada, si la hay."
-    ], used));
-  }
-  if (vegetables.some(isPotato) && (otherProteins.length || sauces.length)) {
-    const potato = vegetables.find(isPotato)!;
-    const additions = [...otherProteins.slice(0, 1), ...sauces.slice(0, 1)];
-    add(recipe(items, `Ensalada templada de ${potato} con ${additions.map((x) => x.toLowerCase()).join(" y ")}`, "Almuerzo", 25, "Fácil", "🥗", "green", [
-      `Cociná ${potato} en agua hasta que esté tierna; dejá entibiar.`,
-      ...otherProteins.slice(0, 1).map((x) => `Si ${x} necesita cocción, cocinalo completamente y dejalo enfriar.`),
-      "Cortá los ingredientes en porciones pequeñas, mezclá suavemente y agregá la salsa ingresada."
-    ], withSeasonings([potato, ...additions])));
-  }
+  // Legumes and protein pairings.
   if (legumes.length && (vegetables.length || otherProteins.length || eggs.length)) {
     const additions = [...vegetables.slice(0, 2), ...otherProteins.slice(0, 1), ...eggs.slice(0, 1)];
     add(recipe(items, `Guiso suave de ${[legumes[0], ...additions].map((x) => x.toLowerCase()).join(" y ")}`, "Almuerzo", 45, "Fácil", "🍲", "green", [
