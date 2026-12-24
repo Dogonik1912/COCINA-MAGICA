@@ -106,25 +106,60 @@ export default function Home() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const addIngredient = (value: string) => {
-    // Acepta listas separadas por comas y también frases naturales:
-    // "remolacha huevo papa cebolla una lata de sardinas y arroz".
-    const incoming = value
-      .replace(/[•]/g, ",")
-      .replace(/\s+y\s+/gi, ",")
-      .split(/[,;\n]+/)
-      .map((part) => part.trim().replace(/^[•-]+|[,;]+$/g, "").trim())
-      .map((part) => part
-        .replace(/^(?:un|una|unos|unas|medio|media|½|1|2|3)\s+/i, "")
-        .replace(/^(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas| taza|tazas|vaso|vasos)\s+(?:de\s+)?/i, "")
-        .replace(/^(?:de\s+)/i, "")
-        .trim())
-      .map((part) => /^papá$/i.test(part) ? "papa" : part)
-      .filter(Boolean);
-    if (incoming.length) setItems((old) => {
-      const next = [...old];
-      for (const clean of incoming) {
-        if (!next.some((x) => normalize(x) === normalize(clean))) next.push(clean);
+    // Admite listas con separadores y frases naturales escritas solo con espacios.
+    const terms = [
+      "queso mozzarella", "queso rallado", "queso crema", "queso cheddar", "queso azul",
+      "tomate cherry", "tomate triturado", "tomate perita", "cebolla de verdeo", "cebolla morada",
+      "leche condensada", "leche en polvo", "crema de leche", "pan rallado", "harina integral",
+      "harina leudante", "harina de maiz", "maiz dulce", "pure de tomate", "salsa de tomate",
+      "aceite de oliva", "aceite", "manteca", "margarina", "queso", "huevo", "huevos",
+      "harina", "tomate", "jamon", "jamón", "papa", "papas", "batata", "cebolla",
+      "ajo", "morrón", "pimiento", "zanahoria", "remolacha", "zapallo", "zapallito",
+      "berenjena", "acelga", "espinaca", "lechuga", "repollo", "brócoli", "coliflor",
+      "arroz", "fideos", "pasta", "ñoquis", "polenta", "avena", "maiz", "choclo",
+      "sardina", "sardinas", "atun", "atún", "pescado", "merluza", "pollo", "carne",
+      "carne picada", "cerdo", "jamon cocido", "jamón cocido", "panceta", "salchicha",
+      "salchichas", "chorizo", "leche", "yogur", "ricota", "crema", "miel", "azucar",
+      "azúcar", "sal", "pimienta", "oregano", "orégano", "albahaca", "perejil",
+      "limon", "limón", "naranja", "manzana", "banana", "pera", "frutilla", "durazno",
+      "porotos", "lentejas", "garbanzos", "arvejas", "hongo", "hongos", "champiñones",
+      "pan", "tostadas", "tapa de empanada", "tapas de empanadas", "masa"
+    ];
+    const clean = (text: string) => text.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    const raw = value.replace(/[•]/g, ",").replace(/\\b(?:una?|unos|unas|medio|media|½|1|2|3)\\s+(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\\s+de\\s+/gi, "")
+      .replace(/\\b(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\\s+de\\s+/gi, "")
+      .replace(/\\s+y\\s+/gi, ",");
+    const incoming: string[] = [];
+    for (const segment of raw.split(/[,;\\n]+/).map((part) => part.trim()).filter(Boolean)) {
+      const words = segment.split(/\\s+/);
+      let cursor = 0;
+      let parsed: string[] = [];
+      while (cursor < words.length) {
+        let found = "";
+        let foundLength = 0;
+        for (const term of terms) {
+          const termWords = term.split(/\\s+/);
+          const candidate = words.slice(cursor, cursor + termWords.length).join(" ");
+          if (termWords.length > foundLength && clean(candidate) === clean(term)) {
+            found = term;
+            foundLength = termWords.length;
+          }
+        }
+        if (!found) { parsed = []; break; }
+        parsed.push(found);
+        cursor += foundLength;
       }
+      if (parsed.length) incoming.push(...parsed);
+      else incoming.push(segment.replace(/^(?:un|una|unos|unas|de)\\s+/i, "").trim());
+    }
+    const unique = [...new Map(incoming.filter(Boolean).map((part) => {
+      const normalized = clean(part);
+      const canonical = normalized === "jamon" ? "jamón" : normalized === "atun" ? "atún" : normalized === "azucar" ? "azúcar" : part;
+      return [clean(canonical), canonical] as const;
+    })).values()];
+    if (unique.length) setItems((old) => {
+      const next = [...old];
+      for (const item of unique) if (!next.some((x) => normalize(x) === normalize(item))) next.push(item);
       return next;
     });
     setEntry("");
