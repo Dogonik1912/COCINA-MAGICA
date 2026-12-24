@@ -145,8 +145,8 @@ export default function Home() {
       return row[b.length];
     };
     const normalizedTerms = [...new Map(terms.map((term) => [clean(term), term])).values()];
-    for (const segment of raw.split(/[,;\\n]+/).map((part) => part.trim()).filter(Boolean)) {
-      const words = segment.split(/\\s+/);
+    for (const segment of raw.split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean)) {
+      const words = segment.split(/\s+/);
       let cursor = 0;
       let parsed: string[] = [];
       let uncertain: { raw: string; options: string[] } | null = null;
@@ -154,7 +154,7 @@ export default function Home() {
         let found = "";
         let foundLength = 0;
         for (const term of normalizedTerms) {
-          const termWords = term.split(/\\s+/);
+          const termWords = term.split(/\s+/);
           const candidate = words.slice(cursor, cursor + termWords.length).join(" ");
           if (termWords.length > foundLength && clean(candidate) === clean(term)) {
             found = term;
