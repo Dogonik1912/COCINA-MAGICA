@@ -20,7 +20,7 @@ const recipeSchema = {
   type: "object", additionalProperties: false,
   properties: {
     recipes: {
-      type: "array", minItems: 4, maxItems: 8,
+      type: "array",
       items: {
         type: "object", additionalProperties: false,
         properties: {
@@ -30,7 +30,7 @@ const recipeSchema = {
           amounts: { type: "array", items: { type: "string" } },
           optionalIngredients: { type: "array", items: { type: "string" } },
           description: { type: "string" },
-          steps: { type: "array", minItems: 3, maxItems: 7, items: { type: "string" } },
+          steps: { type: "array", items: { type: "string" } },
           emoji: { type: "string" }
         },
         required: ["name", "category", "time", "level", "servings", "ingredients", "amounts", "optionalIngredients", "description", "steps", "emoji"]
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
           { role: "system", content: systemPrompt },
           { role: "user", content: "Ingredientes disponibles (copiá estos nombres literalmente en ingredients): " + ingredients.map((x) => JSON.stringify(x)).join(", ") + ". Generá entre 6 y 8 propuestas diferentes, creativas y autónomas. No uses ingredientes ausentes como requisitos." }
         ],
-        response_format: { type: "json_schema", json_schema: { name: "cocina_magica_recipes", strict: true, schema: recipeSchema } }
+        response_format: { type: "json_schema", json_schema: { name: "cocina_magica_recipes", schema: recipeSchema } }
       }),
       signal: AbortSignal.timeout(25000), cache: "no-store"
     });
