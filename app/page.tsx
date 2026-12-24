@@ -24,6 +24,31 @@ const visionIngredientMap: Record<string, string> = {
   cake: "torta"
 };
 
+const substitutions: Array<{ match: string; options: string[] }> = [
+  { match: "leche", options: ["bebida vegetal sin azúcar", "leche sin lactosa"] },
+  { match: "manteca", options: ["margarina", "aceite neutro (usar menos cantidad)"] },
+  { match: "crema", options: ["yogur natural", "leche espesada, según la preparación"] },
+  { match: "huevo", options: ["gel de lino o chía para algunas masas", "puré de banana en budines dulces"] },
+  { match: "carne", options: ["lentejas cocidas", "soja texturizada hidratada"] },
+  { match: "pollo", options: ["tofu firme", "garbanzos cocidos"] },
+  { match: "arroz", options: ["quinoa", "trigo burgol"] },
+  { match: "pan rallado", options: ["avena fina", "polenta fina"] },
+  { match: "azucar", options: ["miel (ajustar los líquidos)", "azúcar mascabo"] },
+  { match: "queso", options: ["ricota", "tofu firme condimentado"] }
+];
+function substitutesFor(ingredient: string): string[] {
+  const key = normalize(ingredient);
+  return substitutions.find((entry) => key.includes(entry.match) || entry.match.includes(key))?.options ?? [];
+}
+
+function scaleAmount(amount: string, factor: number): string {
+  const match = amount.match(/^(\s*)(\d+(?:[.,]\d+)?)(.*)$/);
+  if (!match || !Number.isFinite(factor) || factor <= 0) return amount;
+  const scaled = Number(match[2].replace(",", ".")) * factor;
+  const value = Number.isInteger(scaled) ? String(scaled) : String(Number(scaled.toFixed(2)));
+  return `${match[1]}${value}${match[3]}`;
+}
+
 type Recipe = {
   id: number; name: string; category: string; time: number; level: string;
   ingredients: string[]; amounts?: string[]; extras?: string[]; missing?: string[]; description: string; steps: string[]; prepTime?: number; cookTime?: number; servings?: number;
@@ -91,10 +116,18 @@ export default function Home() {
   const [items, setItems] = useState<string[]>([]);
   const [category, setCategory] = useState("Todas");
   const [level, setLevel] = useState("Todos");
+  const [maxTime, setMaxTime] = useState("Todos");
   const [onlyAvailable, setOnlyAvailable] = useState(true);
   const [active, setActive] = useState<Recipe | null>(null);
   const [step, setStep] = useState(0);
   const [favorites, setFavorites] = useState<number[]>([]);
+  const [favoritesReady, setFavoritesReady] = useState(false);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [shoppingList, setShoppingList] = useState<string[]>([]);
+  const [shoppingReady, setShoppingReady] = useState(false);
+  const [history, setHistory] = useState<Recipe[]>([]);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [selectedServings, setSelectedServings] = useState(2);
   const [photoName, setPhotoName] = useState("");
   const [photoPreview, setPhotoPreview] = useState("");
   const [visionStatus, setVisionStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
@@ -105,6 +138,41 @@ export default function Home() {
   const [installHelp, setInstallHelp] = useState(false);
   useEffect(() => { const capture = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); }; window.addEventListener("beforeinstallprompt", capture); window.addEventListener("appinstalled", () => { setInstallPrompt(null); setInstallHelp(false); }); return () => window.removeEventListener("beforeinstallprompt", capture); }, []);
   const fileRef = useRef<HTMLInputElement>(null);
+  const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("cocina-magica:favorites") || "[]");
+      if (Array.isArray(saved)) setFavorites(saved.filter((value): value is number => Number.isInteger(value)));
+    } catch { /* Ignore damaged local preferences. */ }
+    try {
+      const saved = JSON.parse(localStorage.getItem("cocina-magica:shopping-list") || "[]");
+      if (Array.isArray(saved)) setShoppingList(saved.filter((value): value is string => typeof value === "string"));
+    } catch { /* Ignore damaged local preferences. */ }
+    try {
+      const saved = JSON.parse(localStorage.getItem("cocina-magica:history") || "[]");
+      if (Array.isArray(saved)) setHistory(saved.slice(0, 10));
+    } catch { /* Ignore damaged local preferences. */ }
+    setFavoritesReady(true);
+    setShoppingReady(true);
+    setHistoryReady(true);
+    return () => { if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); };
+  }, []);
+  useEffect(() => {
+    if (favoritesReady) localStorage.setItem("cocina-magica:favorites", JSON.stringify(favorites));
+  }, [favorites, favoritesReady]);
+  useEffect(() => {
+    if (shoppingReady) localStorage.setItem("cocina-magica:shopping-list", JSON.stringify(shoppingList));
+  }, [shoppingList, shoppingReady]);
+  useEffect(() => {
+    if (historyReady) localStorage.setItem("cocina-magica:history", JSON.stringify(history));
+  }, [history, historyReady]);
+  useEffect(() => {
+    if (!active) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setActive(null); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [active]);
 
   const addIngredient = (value: string) => {
     const incoming = value.split(/[,;\n]+/).map((part) => part.trim().replace(/^[•-]+|[,;]+$/g, "").trim()).filter(Boolean);
@@ -130,23 +198,41 @@ export default function Home() {
     }).filter((r) => items.length === 0 || r.matched > 0)
       .filter((r) => category === "Todas" || r.category === category)
       .filter((r) => level === "Todos" || r.level === level || (level === "Alta" && r.level === "Avanzado"))
+      .filter((r) => maxTime === "Todos" || r.time <= Number(maxTime))
       .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
+      .filter((r) => !showFavorites || favorites.includes(r.id))
       .sort((a, b) => b.matched - a.matched || a.time - b.time);
     const personal = generatedRecipes
       .filter((r) => category === "Todas" || r.category === category)
       .filter((r) => level === "Todos" || r.level === level)
+      .filter((r) => maxTime === "Todos" || r.time <= Number(maxTime))
+      .filter((r) => !showFavorites || favorites.includes(r.id))
       .map((r) => ({ ...r, matched: r.ingredients.length, missing: [] }));
     // With entered ingredients, show only recipes composed from that exact basket.
     // The fixed inspiration catalog is shown only before the user starts entering ingredients.
     return items.length ? personal : catalog;
-  }, [items, category, level, onlyAvailable, generatedRecipes]);
+  }, [items, category, level, maxTime, onlyAvailable, generatedRecipes, showFavorites, favorites]);
 
   const toggleFavorite = (id: number) => setFavorites((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
-  const startRecipe = (r: Recipe) => { setActive(r); setStep(0); };
+  const startRecipe = (r: Recipe) => {
+    setActive(r);
+    setStep(0);
+    setSelectedServings(r.servings ?? 2);
+    setHistory((old) => [r, ...old.filter((saved) => saved.id !== r.id)].slice(0, 10));
+  };
+  const addRecipeToShoppingList = (r: Recipe) => {
+    const additions = [...r.ingredients, ...(r.extras ?? [])];
+    setShoppingList((old) => [...old, ...additions.filter((item) => !old.some((saved) => normalize(saved) === normalize(item)))]);
+  };
   const share = (r: Recipe) => {
-    const text = `¡Mirá lo que puedo cocinar! ${r.name} — ${r.time} minutos. Encontrala en Cocina Mágica.`;
-    if (navigator.share) navigator.share({ title: r.name, text }).catch(() => {});
-    else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    const portions = active?.id === r.id ? selectedServings : (r.servings ?? 2);
+    const text = [`🍽️ ${r.name}`, `Tiempo: ${r.time} minutos · Porciones: ${portions}`, "", "Ingredientes:",
+      ...r.ingredients.map((item, index) => `• ${scaleAmount(r.amounts?.[index] ?? "A gusto", portions / (r.servings ?? 2))} ${item}`),
+      ...(r.extras?.length ? [`Opcionales: ${r.extras.join(", ")}`] : []), "", "Preparación:",
+      ...r.steps.map((instruction, index) => `${index + 1}. ${instruction}`), "", "Compartido desde Cocina Mágica."].join("\\n");
+    const url = `${window.location.origin}/#recipes`;
+    if (navigator.share) navigator.share({ title: r.name, text, url }).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\\n${url}`)}`, "_blank");
   };
 
   const installApp = async () => {
@@ -194,7 +280,7 @@ export default function Home() {
           <div className="entry-row"><input id="ingredient" value={entry} onChange={(e) => setEntry(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addIngredient(entry); }} placeholder="Ej.: papa, huevo, tomate..." /><button className="add-button" onClick={() => addIngredient(entry)}>+ Agregar</button></div>
           <div className="suggestion-row"><span>Ideas:</span>{suggestions.slice(0, 8).map((s) => <button key={s} className="suggestion" onClick={() => addIngredient(s)}>{s}</button>)}</div>
           <div className="divider-label"><span></span>O TAMBIÉN<span></span></div>
-          <button className="photo-button" onClick={() => fileRef.current?.click()}><span className="photo-icon">▧</span><span><b>Fotografiar ingredientes</b><small>Elegí una foto de tu galería</small></span><span className="photo-arrow">↗</span></button>
+          <button className="photo-button" aria-label="Fotografiar ingredientes de la heladera" onClick={() => fileRef.current?.click()}><span className="photo-icon">▧</span><span><b>Fotografiar ingredientes</b><small>Elegí una foto de tu galería</small></span><span className="photo-arrow">↗</span></button>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="visually-hidden" onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
@@ -202,7 +288,19 @@ export default function Home() {
             setDetectedItems([]);
             setVisionStatus("loading");
             setVisionMessage("Preparando el reconocimiento en este dispositivo. La primera carga puede tardar porque descarga el modelo abierto.");
+            if (!file.type.startsWith("image/")) {
+              setVisionStatus("error");
+              setVisionMessage("Elegí un archivo de imagen válido.");
+              return;
+            }
+            if (file.size > 15 * 1024 * 1024) {
+              setVisionStatus("error");
+              setVisionMessage("La foto supera los 15 MB. Elegí una imagen más liviana.");
+              return;
+            }
+            if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
             const previewUrl = URL.createObjectURL(file);
+            previewUrlRef.current = previewUrl;
             setPhotoPreview(previewUrl);
             try {
               if (!detectorRef.current) {
@@ -227,7 +325,7 @@ export default function Home() {
               if (found.length) {
                 setItems((old) => [...old, ...found.map((x) => x.name).filter((name) => !old.some((x) => normalize(x) === normalize(name)))]);
                 setVisionStatus("ready");
-                setVisionMessage("Reconocimiento inicial terminado. La foto se procesa en este dispositivo. Este modelo reconoce una lista limitada de alimentos visibles; no identifica de forma fiable leche, huevos, carnes ni el contenido de envases. Revisá y completá la lista.");
+                setVisionMessage("Reconocimiento orientativo terminado. El modelo visual actual detecta solo algunas clases de alimentos visibles; no identifica de forma fiable carnes, lácteos, huevos ni el contenido de envases. Confirmá cada alimento y completá los que falten.");
               } else {
                 setVisionStatus("ready");
                 setVisionMessage("No se reconocieron alimentos compatibles con el catálogo visual. Probá otra foto con buena luz y los alimentos separados, o agregalos manualmente.");
@@ -242,7 +340,7 @@ export default function Home() {
           {photoName && <p className="photo-note">Foto analizada: <b>{photoName}</b></p>}
           {visionStatus === "loading" && <p className="vision-status">◌ {visionMessage}</p>}
           {visionStatus !== "loading" && visionMessage && <p className={`vision-status ${visionStatus}`}>{visionMessage}</p>}
-          {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <span key={item.name}>{item.name} · {Math.round(item.score * 100)}%</span>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
+          {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <button type="button" key={item.name} onClick={() => { setDetectedItems((old) => old.filter((candidate) => candidate.name !== item.name)); setItems((old) => old.filter((value) => normalize(value) !== normalize(item.name))); }} aria-label={`Quitar ${item.name} de los alimentos reconocidos`}>{item.name} · {Math.round(item.score * 100)}% ×</button>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
           <ProductRecognition onAdd={addIngredient} />
           {items.length > 0 && <div className="ingredient-list"><div className="chips-title">TUS INGREDIENTES <span>{items.length}</span></div><div className="chips">{items.map((item) => <button key={item} className="chip" onClick={() => setItems((old) => old.filter((x) => x !== item))}>{item} <b>×</b></button>)}</div><button className="clear-button" onClick={() => setItems([])}>Limpiar lista</button></div>}
           <button className="search-button" onClick={() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" })}>✦ &nbsp; ¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?</button>
@@ -252,7 +350,8 @@ export default function Home() {
       <section className="recipes-section" id="recipes">
         <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p></div><span className="recipe-count">{results.length} recetas</span></div>
         <div className="filters"><div className="categories">{["Todas", "Desayuno", "Almuerzo", "Merienda", "Cena", "Postres", "Entradas", "Bebidas"].map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "category active" : "category"}>{c}</button>)}</div><label className="available-toggle"><input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)}/><span className="switch"></span>Solo con lo que tengo</label></div>
-        <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
+        <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}<button className={showFavorites ? "level-chip selected" : "level-chip"} onClick={() => setShowFavorites((value) => !value)} aria-pressed={showFavorites}>♥ Favoritos ({favorites.length})</button></div>
+        <div className="time-filters" aria-label="Filtrar por tiempo máximo"><span>Tiempo máximo:</span>{["Todos", "15", "30", "45", "60"].map((value) => <button type="button" key={value} className={maxTime === value ? "level-chip selected" : "level-chip"} onClick={() => setMaxTime(value)}>{value === "Todos" ? "Cualquiera" : `${value} min`}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
             <div className={`recipe-visual ${r.color}`}>{(r.photo ?? recipePhotos[r.id]) ? <img className="recipe-photo" src={r.photo ?? recipePhotos[r.id]} alt={r.name} loading="lazy" /> : <span className="recipe-photo-fallback" aria-hidden="true">{r.emoji}</span>}<span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
@@ -262,9 +361,13 @@ export default function Home() {
         {results.length === 0 && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Todavía no hay una combinación culinaria coherente para todos esos ingredientes. Probá revisar la lista o sumar un ingrediente que los una.</p></div>}
       </section>
 
+      {history.length > 0 && <section className="history-section" aria-label="Historial de recetas"><div className="section-heading"><div><span className="eyebrow">TU ACTIVIDAD</span><h2>Recetas recientes</h2><p>Volvé a abrir las últimas diez recetas que consultaste.</p></div><button className="clear-button" onClick={() => setHistory([])}>Borrar historial</button></div><div className="history-list">{history.map((recipe) => <button type="button" key={recipe.id} onClick={() => startRecipe(recipe)}>{recipe.emoji} {recipe.name}<span>{recipe.time} min</span></button>)}</div></section>}
+
+      {shoppingList.length > 0 && <section className="shopping-section" aria-label="Lista de compras"><div className="section-heading"><div><span className="eyebrow">TU LISTA</span><h2>Lista de compras</h2><p>{shoppingList.length} ingrediente(s) guardado(s) en este dispositivo</p></div><button className="clear-button" onClick={() => setShoppingList([])}>Vaciar lista</button></div><ul>{shoppingList.map((item) => <li key={item}><span>{item}</span><button type="button" aria-label={`Quitar ${item}`} onClick={() => setShoppingList((old) => old.filter((value) => value !== item))}>×</button></li>)}</ul></section>}
+
       {installHelp && <div className="install-help-backdrop" onClick={() => setInstallHelp(false)}><section className="install-help" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setInstallHelp(false)}>×</button><h3>Instalá Cocina Mágica</h3><p>Desde el menú de tu navegador elegí <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla principal”</b>. Si todavía no aparece esa opción, probá nuevamente cuando la página termine de cargar.</p><button className="view-recipe" onClick={() => setInstallHelp(false)}>Entendido</button></section></div>}\n      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><p>Hecho para disfrutar más el momento de cocinar.</p><span>© 2026 COCINA MÁGICA</span></footer>
 
-      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}>{active.emoji}</div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}{active.servings ? <span>🍽️ Porciones: {active.servings}</span> : null}</div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{active.amounts?.[idx] ?? "A gusto"}</b> {i}</li>)}</ul>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}{active.missing?.length ? <p className="optional-ingredients">Faltantes necesarios: {active.missing.join(", ")}</p> : null}</div><div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
+      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}>{active.emoji}</div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}<span>🍽️ Porciones: {selectedServings}</span></div><div className="serving-controls"><span>Ajustar porciones</span><button type="button" onClick={() => setSelectedServings((value) => Math.max(1, value - 1))} disabled={selectedServings <= 1} aria-label="Reducir porciones">−</button><b>{selectedServings}</b><button type="button" onClick={() => setSelectedServings((value) => Math.min(20, value + 1))} disabled={selectedServings >= 20} aria-label="Aumentar porciones">+</button></div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{scaleAmount(active.amounts?.[idx] ?? "A gusto", selectedServings / (active.servings ?? 2))}</b> {i}{substitutesFor(i).length > 0 ? <small className="substitution-note">Alternativas posibles: {substitutesFor(i).join(", ")}. Pueden cambiar la textura o el sabor según la receta.</small> : null}</li>)}</ul><button type="button" className="secondary-button" onClick={() => addRecipeToShoppingList(active)}>Agregar ingredientes a la lista de compras</button>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}{active.missing?.length ? <p className="optional-ingredients">Faltantes necesarios: {active.missing.join(", ")}</p> : null}</div><div className="food-safety"><h3>Seguridad alimentaria</h3><p>Separá siempre los alimentos crudos de los cocidos y usá utensilios limpios. Cociná completamente carnes, pollo, pescado y huevos; como referencia general, ANMAT recomienda que el centro de los alimentos alcance 70 °C. Recalentá las comidas hasta 74 °C y no dejes alimentos cocidos más de 2 horas a temperatura ambiente.</p><a href="https://www.argentina.gob.ar/sites/default/files/anmat_manual_ma_2025.pdf" target="_blank" rel="noreferrer">Consultar la guía de manipulación segura de ANMAT ↗</a></div><div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
     </main>
   );
 }

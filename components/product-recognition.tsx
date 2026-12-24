@@ -8,7 +8,24 @@ type BarcodeDetectorLike = { detect: (image: ImageBitmap) => Promise<Array<{ raw
 type BarcodeDetectorConstructor = new (options?: { formats?: string[] }) => BarcodeDetectorLike;
 
 const cookingTerms: Array<[string, string[]]> = [
-  ["dulce de leche", ["dulce de leche"]], ["pan rallado", ["pan rallado", "rebozador"]],
+  ["dulce de leche", ["dulce de leche"]],
+  ["batata", ["batata", "boniato"]], ["mandioca", ["mandioca", "yuca"]],
+  ["berenjena", ["berenjena"]], ["zapallito", ["zapallito"]], ["puerro", ["puerro"]],
+  ["repollo", ["repollo", "col"]], ["coliflor", ["coliflor"]], ["pepino", ["pepino"]],
+  ["rucula", ["rucula", "rúcula"]], ["remolacha", ["remolacha"]], ["apio", ["apio"]],
+  ["chaucha", ["chaucha", "judia verde"]], ["hinojo", ["hinojo"]], ["perejil", ["perejil"]],
+  ["cilantro", ["cilantro"]], ["albahaca", ["albahaca"]], ["oregano", ["oregano", "orégano"]],
+  ["pimenton", ["pimenton", "pimentón"]], ["comino", ["comino"]],
+  ["durazno", ["durazno", "melocoton"]], ["ciruela", ["ciruela"]], ["pomelo", ["pomelo"]],
+  ["mandarina", ["mandarina"]], ["anana", ["anana", "piña"]], ["palta", ["palta", "aguacate"]],
+  ["membrillo", ["membrillo", "dulce de membrillo"]], ["mani", ["mani", "maní", "cacahuate"]],
+  ["almendra", ["almendra", "almendras"]], ["nuez", ["nuez", "nueces"]], ["chia", ["chia", "chía"]],
+  ["quinoa", ["quinoa", "quinua"]], ["cebada", ["cebada"]], ["soja", ["soja", "soya"]],
+  ["aceituna", ["aceituna", "aceitunas"]], ["sardina", ["sardina", "sardinas"]],
+  ["caballa", ["caballa"]], ["langostino", ["langostino", "langostinos"]],
+  ["calamar", ["calamar", "rabas"]], ["morcilla", ["morcilla"]], ["chorizo", ["chorizo"]],
+  ["panceta", ["panceta", "tocino"]], ["matambre", ["matambre"]], ["asado", ["asado", "costilla"]],
+  ["carne picada", ["carne picada", "picada vacuna"]], ["yerba mate", ["yerba mate"]], ["pan rallado", ["pan rallado", "rebozador"]],
   ["leche", ["leche", "milk"]], ["yogur", ["yogur", "yogurt"]], ["queso", ["queso", "mozzarella", "muzarella", "ricota"]],
   ["crema", ["crema de leche", "crema"]], ["manteca", ["manteca", "mantequilla"]],
   ["huevo", ["huevo", "huevos"]], ["pollo", ["pollo", "pechuga"]], ["carne", ["carne vacuna", "carne bovina", "carne picada", "res"]],
@@ -70,6 +87,14 @@ export default function ProductRecognition({ onAdd }: { onAdd: (value: string) =
   };
 
   const analyzePhoto = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      setMessage("Elegí una imagen válida.");
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setMessage("La imagen supera los 15 MB. Elegí una foto más liviana.");
+      return;
+    }
     setBusy(true);
     setProducts([]);
     setOcrText("");
@@ -95,7 +120,7 @@ export default function ProductRecognition({ onAdd }: { onAdd: (value: string) =
         setMessage("No pudimos leer suficiente texto. Probá una foto frontal, enfocada y con buena luz, o ingresá el código de barras.");
         return;
       }
-      const useful = text.split(/[|•·,;]+/).map((part) => part.trim()).filter((part) => part.length >= 3).slice(0, 4).join(" ");
+      const useful = text.split(/[|•·,;]+/).map((part) => part.trim()).filter((part) => part.length >= 3).slice(0, 8).join(" ");
       await lookup({ q: useful || text.slice(0, 100) });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo analizar la foto. Podés ingresar el código o el nombre.");
@@ -146,7 +171,7 @@ export default function ProductRecognition({ onAdd }: { onAdd: (value: string) =
         })}
         <button type="button" className="search-button" disabled={!selected.length} onClick={addSelected}>Agregar productos seleccionados</button>
       </div>}
-      <small className="product-disclaimer">Consulta gratuita a Open Food Facts. El catálogo colaborativo puede no contener todos los productos argentinos; si no aparece, podés corregirlo o cargarlo manualmente. La foto se procesa localmente y solo se envía al catálogo el texto reconocido o el código.</small>
+      <small className="product-disclaimer">Consulta gratuita a Open Food Facts. El catálogo colaborativo puede no contener todos los productos argentinos; si no aparece, podés corregirlo o cargarlo manualmente. La foto se procesa localmente: solo se consulta el código de barras o el texto OCR reconocido. Confirmá siempre que el producto y sus ingredientes sean correctos.</small>
     </section>
   );
 }

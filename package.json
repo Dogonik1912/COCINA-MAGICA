@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "test:recipes": "tsc lib/recipe-engine.ts --module commonjs --target ES2020 --outDir .test-dist --skipLibCheck && node --test tests/recipe-engine.test.cjs",
     "start": "next start",
     "lint": "next lint"
   },

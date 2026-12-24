@@ -1,5 +1,5 @@
 export type GeneratedRecipe = {
-  id: number; name: string; category: string; time: number; level: string;
+  id: number; name: string; category: string; time: number; level: string; servings?: number;
   ingredients: string[]; amounts: string[]; extras: string[]; missing: string[];
   description: string; steps: string[]; emoji: string; color: string; photo?: string;
 };
@@ -44,6 +44,30 @@ const recipePhoto = (name: string): string | undefined => {
   return undefined;
 };
 
+function amountForItem(item: string): string {
+  const name = normalize(item);
+  if (/huevo/.test(name)) return "2 unidades";
+  if (/aceite/.test(name)) return "1 cucharada";
+  if (/sal|pimienta|oregano|comino|pimenton|romero|tomillo|perejil|albahaca|cilantro/.test(name)) return "A gusto";
+  return amountForRole(classify(item));
+}
+
+function amountForRole(role: Role): string {
+  switch (role) {
+    case "protein": return "250 g aprox.";
+    case "vegetable": return "1 unidad mediana";
+    case "fruit": return "1 unidad";
+    case "starch": return "150 g aprox.";
+    case "dairy": return "100 g o ml aprox.";
+    case "legume": return "150 g cocidas";
+    case "sweet": return "1 cucharada";
+    case "nut": return "20 g";
+    case "seasoning": return "A gusto";
+    case "liquid": return "150 ml";
+    default: return "A gusto";
+  }
+}
+
 function recipe(items: string[], name: string, category: string, time: number, level: string, emoji: string, color: string, steps: string[], extras: string[] = []): GeneratedRecipe {
   const n = normalize(name);
   const relevant = items.filter((item) => {
@@ -68,8 +92,8 @@ function recipe(items: string[], name: string, category: string, time: number, l
   });
   const supporting = items.filter((item) => classify(item) === "seasoning");
   const used = [...new Set([...(relevant.length ? relevant : items.filter((item) => !["seasoning", "liquid"].includes(classify(item)))), ...supporting])];
-  return { id: 0, name, category, time, level, ingredients: used, amounts: used.map((item) => classify(item) === "seasoning" ? "A gusto" : "Cantidad necesaria"), extras, missing: [],
-    description: `Preparación basada en ${used.length} ingrediente(s) de tu lista. Los demás no hace falta mezclarlos.`,
+  return { id: 0, name, category, time, level, servings: 2, ingredients: used, amounts: used.map((item) => amountForItem(item)), extras, missing: [],
+    description: `Preparación orientativa para 2 porciones, basada en ${used.length} ingrediente(s) de tu lista. Ajustá las cantidades según el tamaño de los alimentos y tu gusto.`,
     steps, emoji, color, photo: recipePhoto(name) };
 }
 
@@ -123,8 +147,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   }
   if (legumes.length && (vegetables.length || proteins.length)) {
     add(recipe(items, "Guiso nutritivo de legumbres", "Almuerzo", 50, "Fácil", "🍲", "green",
-      ["Si las legumbres son secas, remojalas y cocinalas hasta que estén tiernas; si son en conserva, enjuagalas.", "Cortá las verduras y la proteína, si la hay, en trozos pequeños.", "Cociná la proteína primero si corresponde; sumá las verduras y un poco de agua o caldo si lo ingresaste.", "Agregá las legumbres cocidas y los condimentos de tu lista. Cociná a fuego bajo hasta integrar los sabores."]));
-  }
+      ["Si las legumbres son secas, remojalas y cocinalas hasta que estén tiernas; si son en conserva, enjuagalas.", "Cortá las verduras y la proteína, si la hay, en trozos pequeños.", "Cociná la proteína primero si corresponde; sumá las verduras y un poco de agua o caldo si lo ingresaste.", "Agregá las legumbres cocidas y los condimentos de tu lista. Cociná a fuego bajo hasta integrar los sabores."]));  }
   if (proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && (vegetables.length || dairy.length || proteins.length > 1)) {
     add(recipe(items, "Tortilla o frittata completa", "Cena", 25, "Fácil", "🍳", "yellow",
       ["Picá las verduras y cocinalas primero hasta que estén tiernas. Si hay otra proteína, cocinala por completo.", "Batí los huevos y mezclalos con los ingredientes lácteos, vegetales y condimentos de tu lista.", "Volcá en una sartén apta para horno o antiadherente a fuego bajo.", "Cociná hasta que el centro esté firme y los huevos completamente cocidos."]));
@@ -273,8 +296,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
 
   if (starches.some((x) => /harina|avena/i.test(normalize(x))) && proteins.some((x) => /huevo/i.test(normalize(x))) && dairy.some((x) => /leche|yogur/i.test(normalize(x)))) {
     add(recipe(items, "Panqueques caseros", "Desayuno", 25, "Fácil", "🥞", "yellow",
-      ["Mezclá harina o avena molida con los huevos y la leche de a poco hasta obtener una mezcla fluida, sin grumos.", "Dejá reposar 10 minutos para hidratar la harina. Ajustá la consistencia con el líquido disponible.", "Calentá una sartén antiadherente apenas aceitada. Volcá un cucharón pequeño y girá para formar una capa fina.", "Cociná a fuego medio hasta que los bordes se despeguen; da vuelta y cociná brevemente del otro lado.", "Repetí con el resto. Serví con fruta o endulzante de tu lista, si los tenés."]));
-  }
+      ["Mezclá harina o avena molida con los huevos y la leche de a poco hasta obtener una mezcla fluida, sin grumos.", "Dejá reposar 10 minutos para hidratar la harina. Ajustá la consistencia con el líquido disponible.", "Calentá una sartén antiadherente apenas aceitada. Volcá un cucharón pequeño y girá para formar una capa fina.", "Cociná a fuego medio hasta que los bordes se despeguen; da vuelta y cociná brevemente del otro lado.", "Repetí con el resto. Serví con fruta o endulzante de tu lista, si los tenés."]));  }
   if (vegetables.length && proteins.some((x) => /huevo/i.test(normalize(x))) && starches.some((x) => /harina/i.test(normalize(x)))) {
     add(recipe(items, "Buñuelos de verduras", "Almuerzo", 30, "Intermedio", "🥬", "green",
       ["Lavá y cortá finamente las verduras. Cociná apenas las hojas y escurrilas muy bien; rallá las verduras firmes.", "Mezclá con huevo y harina hasta lograr una pasta espesa. Condimentá con lo disponible.", "Calentá una capa baja de aceite en una sartén a fuego medio. No dejes que humee.", "Colocá cucharadas separadas y cociná por ambos lados hasta que estén doradas y cocidas en el centro.", "Retirá sobre rejilla o papel y no apiles mientras estén calientes."]));
@@ -312,6 +334,56 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
       ["Lavá las papas y cortalas en cubos parejos. Hervilas hasta que estén tiernas pero no se desarmen.", "Cociná los huevos hasta que estén completamente firmes; enfriá, pelá y cortá.", "Escurrí las papas y dejá que pierdan el vapor.", "Mezclá con el huevo y las verduras frescas disponibles. Condimentá solo con ingredientes de tu lista.", "Serví tibia o refrigerá rápidamente si la vas a guardar."]));
   }
 
+  // Flexible fallback: create useful preparations when no specialized pattern matches.
+  const usable = items.filter((x) => !["seasoning", "liquid"].includes(classify(x)) && classify(x) !== "unknown");
+  const hasSavoryFood = usable.some((x) => ["protein", "vegetable", "starch", "dairy", "legume"].includes(classify(x)));
+  const names = usable.slice(0, 8).join(", ");
+  if (hasSavoryFood && out.length < 6) {
+    if (usable.length >= 2) {
+      add(recipe(items, `Salteado creativo de ${names}`, "Almuerzo", 25, "Fácil", "🥘", "green", [
+        "Separá los ingredientes según su tiempo de cocción. Lavá y cortá los vegetales en tamaños parejos.",
+        "Cociná por separado los cereales, pastas, tubérculos o legumbres que lo necesiten, siguiendo su envase.",
+        "Si hay proteína cruda, cocinala primero y por completo en una sartén amplia.",
+        "Agregá los vegetales comenzando por los más firmes. Incorporá después los ingredientes ya cocidos y los lácteos adecuados.",
+        "Uní todo a fuego bajo hasta que esté bien caliente. Mantené frescos y separados los ingredientes que no convenga cocinar."
+      ]));
+      add(recipe(items, `Plato combinado de ${names}`, "Cena", 30, "Fácil", "🍽️", "peach", [
+        "Identificá qué ingredientes pueden formar la base, cuáles sirven de acompañamiento y cuáles requieren cocción completa.",
+        "Cociná cada componente por separado según su naturaleza y tiempo: hervido, vapor, sartén u horno.",
+        "Cociná completamente las proteínas crudas y evitá el contacto entre alimentos crudos y cocidos.",
+        "Distribuí la base en platos y agregá los demás ingredientes disponibles, cortados o desmenuzados.",
+        "Terminá con los condimentos que hayas ingresado. No necesitás agregar ingredientes obligatorios que no tengas."
+      ]));
+    } else if (usable.length === 1) {
+      const item = usable[0];
+      const role = classify(item);
+      add(recipe(items, `Preparación versátil de ${item}`, role === "fruit" || role === "sweet" ? "Merienda" : "Plato principal", 20, "Fácil", "🍽️", "yellow", [
+        "Prepará el ingrediente según su tipo: lavá y cortá los vegetales o frutas, o seguí las indicaciones del envase si es un producto elaborado.",
+        "Elegí una técnica adecuada para ese alimento: crudo si es seguro consumirlo así, al vapor, hervido, sartén u horno.",
+        "Comprobá que esté en condiciones seguras de consumo y serví con los condimentos disponibles, si los ingresaste."
+      ]));
+    }
+  }
+
+  if (!hasSavoryFood && usable.length > 0 && out.length < 6) {
+    const dessertItems = usable.filter((x) => ["fruit", "dairy", "sweet", "nut", "starch"].includes(classify(x)));
+    if (dessertItems.length >= 2) {
+      add(recipe(items, `Dulce creativo de ${dessertItems.slice(0, 6).join(", ")}`, "Postres", 20, "Fácil", "🍓", "peach", [
+        "Prepará cada ingrediente según su naturaleza: lavá y cortá las frutas, medí los lácteos y troceá los frutos secos o el chocolate.",
+        "Combiná primero los ingredientes que puedan consumirse sin cocción. Si usás harina, huevo u otro ingrediente que requiera cocción, preparalo por separado y cocinalo completamente.",
+        "Elegí una presentación según la mezcla: vaso en capas, fruta tibia, crema fría o preparación horneada cuando los ingredientes lo permitan.",
+        "Endulzá únicamente con los ingredientes incluidos en tu lista y refrigerá los productos perecederos hasta servir."
+      ]));
+    } else {
+      const item = usable[0];
+      add(recipe(items, `Idea dulce con ${item}`, "Merienda", 10, "Muy fácil", "🍎", "peach", [
+        "Lavá y prepará el ingrediente. Si es fruta, retirale las partes no comestibles y cortala como prefieras.",
+        "Servilo fresco si es seguro consumirlo sin cocción o cocinalo con una técnica apropiada para ese alimento.",
+        "Podés acompañarlo con otros ingredientes de tu lista si los agregás; esta propuesta no presupone que tengas azúcar, leche ni otros productos."
+      ]));
+    }
+  }
+
   // If every supplied item is recognized but no compatible combination exists, do not fabricate a dish.
   const priority = (name: string) => {
     const n = normalize(name);
@@ -322,5 +394,10 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     if (/salteado|con verduras|con vegetales/.test(n)) return 40;
     return 20;
   };
-  return out.sort((a, b) => priority(b.name) - priority(a.name)).slice(0, 2).map((r, i) => ({ ...r, id: -(i + 1) }));
+  const stableId = (name: string) => {
+    let hash = 2166136261;
+    for (const char of name) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    return -(Math.abs(hash >>> 0) || 1);
+  };
+  return out.sort((a, b) => priority(b.name) - priority(a.name)).slice(0, 6).map((r) => ({ ...r, id: stableId(r.name) }));
 }

@@ -149,3 +149,31 @@
 .product-results .search-button{margin-top:3px}
 .product-disclaimer{display:block;margin-top:12px}
 @media(max-width:480px){.product-recognition{padding:13px}.barcode-row input{font-size:11px}}
+
+/* Persistent cooking tools */
+.serving-controls{display:flex;align-items:center;gap:12px;margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#ffffff80}
+.serving-controls span{margin-right:auto;font-size:13px;font-weight:700}
+.serving-controls button{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:20px;cursor:pointer}
+.serving-controls button:disabled{opacity:.4;cursor:not-allowed}
+.shopping-section{max-width:1100px;margin:32px auto;padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.shopping-section ul{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.shopping-section li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#f3f8f8}
+.shopping-section li button{border:0;background:transparent;font-size:20px;cursor:pointer;color:#8a3f36}
+@media(max-width:600px){.shopping-section{margin:20px 12px;padding:16px}.serving-controls{gap:8px}}
+
+.history-section{max-width:1100px;margin:28px auto;padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.history-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:14px}
+.history-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#f7fbfb;color:var(--ink);text-align:left;cursor:pointer}
+.history-list button span{white-space:nowrap;color:#52717c;font-size:12px}
+.detected-chips button{border:1px solid #8ebac9;border-radius:999px;background:#f3fbfd;color:#173b4b;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}
+.detected-chips button:focus-visible,.history-list button:focus-visible,.serving-controls button:focus-visible{outline:3px solid #167ca0;outline-offset:2px}
+@media(max-width:600px){.history-section{margin:20px 12px;padding:16px}}
+
+.time-filters{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
+.time-filters>span{font-size:12px;font-weight:700;color:var(--ink);margin-right:4px}
+.substitution-note{display:block;margin:4px 0 2px 18px;color:#52717c;font-size:11px;line-height:1.4}
+
+.food-safety{margin:18px 0;padding:14px;border:1px solid #d8b77a;border-radius:12px;background:#fff8e9;color:#4b3a20}
+.food-safety h3{margin:0 0 7px;font-size:14px;color:#4b3a20}
+.food-safety p{margin:0 0 8px;font-size:12px;line-height:1.5;color:#4b3a20}
+.food-safety a{font-size:12px;font-weight:700;color:#275b72;text-decoration:underline}
