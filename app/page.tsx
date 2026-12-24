@@ -106,7 +106,20 @@ export default function Home() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const addIngredient = (value: string) => {
-    const incoming = value.split(/[,;\n]+/).map((part) => part.trim().replace(/^[•-]+|[,;]+$/g, "").trim()).filter(Boolean);
+    // Acepta listas separadas por comas y también frases naturales:
+    // "remolacha huevo papa cebolla una lata de sardinas y arroz".
+    const incoming = value
+      .replace(/[•]/g, ",")
+      .replace(/\s+y\s+/gi, ",")
+      .split(/[,;\n]+/)
+      .map((part) => part.trim().replace(/^[•-]+|[,;]+$/g, "").trim())
+      .map((part) => part
+        .replace(/^(?:un|una|unos|unas|medio|media|½|1|2|3)\s+/i, "")
+        .replace(/^(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas| taza|tazas|vaso|vasos)\s+(?:de\s+)?/i, "")
+        .replace(/^(?:de\s+)/i, "")
+        .trim())
+      .map((part) => /^papá$/i.test(part) ? "papa" : part)
+      .filter(Boolean);
     if (incoming.length) setItems((old) => {
       const next = [...old];
       for (const clean of incoming) {
@@ -307,7 +320,7 @@ export default function Home() {
           {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <span key={item.name}>{item.name} · {Math.round(item.score * 100)}%</span>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
           <ProductRecognition onAdd={addIngredient} />
           {items.length > 0 && <div className="ingredient-list"><div className="chips-title">TUS INGREDIENTES <span>{items.length}</span></div><div className="chips">{items.map((item) => <button key={item} className="chip" onClick={() => setItems((old) => old.filter((x) => x !== item))}>{item} <b>×</b></button>)}</div><button className="clear-button" onClick={() => setItems([])}>Limpiar lista</button></div>}
-          <button className="search-button" onClick={() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" })}>✦ &nbsp; ¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?</button>
+          <button className="search-button" onClick={() => { if (entry.trim()) addIngredient(entry); window.setTimeout(() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" }), 80); }}>✦ &nbsp; ¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?</button>
         </div>
       </section>
 
