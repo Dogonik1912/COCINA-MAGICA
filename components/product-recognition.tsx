@@ -7,6 +7,32 @@ type LookupResult = { product?: Product; products?: Product[]; found?: boolean; 
 type BarcodeDetectorLike = { detect: (image: ImageBitmap) => Promise<Array<{ rawValue: string }>> };
 type BarcodeDetectorConstructor = new (options?: { formats?: string[] }) => BarcodeDetectorLike;
 
+const cookingTerms: Array<[string, string[]]> = [
+  ["dulce de leche", ["dulce de leche"]], ["pan rallado", ["pan rallado", "rebozador"]],
+  ["leche", ["leche", "milk"]], ["yogur", ["yogur", "yogurt"]], ["queso", ["queso", "mozzarella", "muzarella", "ricota"]],
+  ["crema", ["crema de leche", "crema"]], ["manteca", ["manteca", "mantequilla"]],
+  ["huevo", ["huevo", "huevos"]], ["pollo", ["pollo", "pechuga"]], ["carne", ["carne vacuna", "carne bovina", "carne picada", "res"]],
+  ["cerdo", ["cerdo", "bondiola", "panceta"]], ["pescado", ["pescado", "merluza", "salmon"]], ["atun", ["atun", "atún"]],
+  ["salchicha", ["salchicha", "salchichas", "vienissima", "viena"]], ["jamon", ["jamon", "jamón"]],
+  ["tomate", ["tomate", "tomates"]], ["papa", ["papa", "papas", "patata"]], ["cebolla", ["cebolla"]],
+  ["zanahoria", ["zanahoria"]], ["zapallo", ["zapallo", "calabaza"]], ["morron", ["morron", "morrón", "pimiento"]],
+  ["lechuga", ["lechuga"]], ["espinaca", ["espinaca"]], ["acelga", ["acelga"]], ["brocoli", ["brocoli", "brócoli"]],
+  ["choclo", ["choclo", "maiz", "maíz"]], ["arveja", ["arveja", "arvejas"]], ["porotos", ["poroto", "porotos", "frijoles"]],
+  ["lentejas", ["lenteja", "lentejas"]], ["garbanzos", ["garbanzo", "garbanzos"]],
+  ["arroz", ["arroz"]], ["fideos", ["fideos", "pasta", "tallarines", "spaghetti"]], ["harina", ["harina"]],
+  ["pan", ["pan", "tostadas"]], ["avena", ["avena"]], ["polenta", ["polenta"]],
+  ["banana", ["banana", "bananas", "platano"]], ["manzana", ["manzana"]], ["naranja", ["naranja"]],
+  ["limon", ["limon", "limón"]], ["frutilla", ["frutilla", "fresa"]], ["pera", ["pera"]],
+  ["azucar", ["azucar", "azúcar"]], ["miel", ["miel"]], ["chocolate", ["chocolate", "cacao"]],
+  ["mermelada", ["mermelada"]], ["aceite", ["aceite"]], ["sal", ["sal"]]
+];
+const ingredientsFromProduct = (product: Product) => {
+  const source = [product.product_name, product.categories, product.ingredients_text].filter(Boolean).join(" ").toLocaleLowerCase("es");
+  const normalized = source.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+  const found = cookingTerms.filter(([, aliases]) => aliases.some((alias) => normalized.includes(alias.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")))).map(([ingredient]) => ingredient);
+  return [...new Set(found)];
+};
+
 export default function ProductRecognition({ onAdd }: { onAdd: (value: string) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +109,9 @@ export default function ProductRecognition({ onAdd }: { onAdd: (value: string) =
     const chosen = products.filter((p) => selected.includes(p.code || p.product_name || ""));
     for (const product of chosen) {
       const name = [product.product_name, product.brands, product.quantity].filter(Boolean).join(" ");
-      if (name) onAdd(name);
+      const ingredients = ingredientsFromProduct(product);
+      if (ingredients.length) ingredients.forEach(onAdd);
+      else if (name) onAdd(name);
     }
     if (chosen.length) {
       setMessage(`Se agregaron ${chosen.length} producto(s) a tu lista de ingredientes.`);
