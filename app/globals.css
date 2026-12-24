@@ -124,3 +124,28 @@
 .detected-chips{display:flex;flex-wrap:wrap;gap:7px}
 .detected-chips span{padding:7px 10px;background:#d8f0f8;color:#173b4b;border-radius:999px;font-size:12px;font-weight:800}
 .detected-list small{display:block;margin-top:9px;color:#fff;line-height:1.4}
+
+
+.product-recognition{margin-top:22px;padding:18px;border:1px solid #dce9df;border-radius:14px;background:#f8fcf8}
+.product-recognition-heading{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.product-recognition-heading b{font-size:10px;letter-spacing:.13em;color:#376b42}
+.product-recognition-heading small,.product-disclaimer{font-size:10px;line-height:1.5;color:#81786d}
+.product-actions .photo-button{background:#fff}
+.barcode-row{display:flex;gap:8px;margin-top:10px}
+.barcode-row input{flex:1;min-width:0;height:43px;border:1px solid var(--line);border-radius:9px;padding:0 12px;background:white;font-size:12px}
+.barcode-row .add-button{font-size:11px}
+.barcode-row .add-button:disabled,.product-results .search-button:disabled{opacity:.45;cursor:not-allowed}
+.product-status{font-size:11px;line-height:1.5;color:#45694c;margin:10px 0}
+.ocr-details{font-size:11px;color:var(--muted);margin:8px 0}
+.ocr-details p{line-height:1.5;overflow-wrap:anywhere}
+.ocr-details button{border:0;background:none;color:var(--green);text-decoration:underline;font-size:11px;padding:4px 0}
+.product-results{display:grid;gap:8px;margin-top:12px}
+.product-result{display:flex;align-items:center;gap:10px;padding:10px;background:white;border:1px solid var(--line);border-radius:10px;font-size:11px}
+.product-result input{accent-color:var(--green)}
+.product-result img{width:48px;height:48px;object-fit:contain;border-radius:6px;background:#f7f4ee}
+.product-result span{display:grid;gap:4px;min-width:0}
+.product-result b{font-size:11px}
+.product-result small{font-size:9px;line-height:1.4;color:var(--muted)}
+.product-results .search-button{margin-top:3px}
+.product-disclaimer{display:block;margin-top:12px}
+@media(max-width:480px){.product-recognition{padding:13px}.barcode-row input{font-size:11px}}
