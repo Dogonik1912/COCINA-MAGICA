@@ -9,9 +9,19 @@ type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Pro
 
 type DetectedIngredient = { name: string; score: number };
 type VisionDetector = (input: string, options?: { threshold?: number }) => Promise<Array<{ label: string; score: number }>>;
+// YOLOS-Tiny usa las 80 clases COCO; solo convertimos clases alimentarias
+// en ingredientes. Los objetos ambiguos (bowl, bottle, cup) no se inventan como comida.
 const visionIngredientMap: Record<string, string> = {
-  apple: "manzana", banana: "banana", orange: "naranja", broccoli: "brócoli",
-  carrot: "zanahoria"
+  apple: "manzana",
+  banana: "banana",
+  orange: "naranja",
+  broccoli: "brócoli",
+  carrot: "zanahoria",
+  sandwich: "pan",
+  "hot dog": "salchicha",
+  pizza: "pizza",
+  donut: "dona",
+  cake: "torta"
 };
 
 type Recipe = {
