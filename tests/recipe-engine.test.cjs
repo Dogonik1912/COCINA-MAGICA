@@ -39,3 +39,9 @@ test("propone alternativas flexibles para una combinación sin receta especializ
   assert.ok(result.length >= 1);
   assert.ok(result.every((recipe) => recipe.ingredients.length >= 1));
 });
+
+test("también ofrece una idea cuando el usuario ingresa una sola fruta", () => {
+  const result = composeRecipes(["banana"]);
+  assert.ok(result.length >= 1);
+  assert.ok(result[0].ingredients.includes("banana"));
+});
