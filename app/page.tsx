@@ -88,6 +88,7 @@ const suggestions = ["papa", "huevo", "arroz", "fideos", "tomate", "cebolla", "q
 export default function Home() {
   const [entry, setEntry] = useState("");
   const [items, setItems] = useState<string[]>([]);
+  const [ingredientClarification, setIngredientClarification] = useState<{ raw: string; options: string[] } | null>(null);
   const [category, setCategory] = useState("Todas");
   const [level, setLevel] = useState("Todos");
   const [onlyAvailable, setOnlyAvailable] = useState(true);
@@ -130,27 +131,68 @@ export default function Home() {
       .replace(/\b(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\s+de\s+/gi, "")
       .replace(/\s+y\s+/gi, ",");
     const incoming: string[] = [];
-    for (const segment of raw.split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean)) {
-      const words = segment.split(/\s+/);
+    const distance = (a: string, b: string) => {
+      const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) {
+        let diagonal = row[0];
+        row[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+          const above = row[j];
+          row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+          diagonal = above;
+        }
+      }
+      return row[b.length];
+    };
+    const normalizedTerms = [...new Map(terms.map((term) => [clean(term), term])).values()];
+    for (const segment of raw.split(/[,;\\n]+/).map((part) => part.trim()).filter(Boolean)) {
+      const words = segment.split(/\\s+/);
       let cursor = 0;
       let parsed: string[] = [];
+      let uncertain: { raw: string; options: string[] } | null = null;
       while (cursor < words.length) {
         let found = "";
         let foundLength = 0;
-        for (const term of terms) {
-          const termWords = term.split(/\s+/);
+        for (const term of normalizedTerms) {
+          const termWords = term.split(/\\s+/);
           const candidate = words.slice(cursor, cursor + termWords.length).join(" ");
           if (termWords.length > foundLength && clean(candidate) === clean(term)) {
             found = term;
             foundLength = termWords.length;
           }
         }
-        if (!found) { parsed = []; break; }
-        parsed.push(found);
-        cursor += foundLength;
+        if (found) { parsed.push(found); cursor += foundLength; continue; }
+
+        // Tolerancia a errores: comparar cada palabra con el vocabulario culinario.
+        const word = clean(words[cursor]).replace(/[^a-zñ]/g, "");
+        const candidates = normalizedTerms
+          .filter((term) => !term.includes(" "))
+          .map((term) => ({ term, score: distance(word, clean(term)) }))
+          .filter((item) => item.score > 0 && item.score <= (word.length >= 8 ? 2 : 1))
+          .sort((a, b) => a.score - b.score);
+        const best = candidates[0]?.score;
+        const closest = candidates.filter((item) => item.score === best);
+        if (closest.length === 1) {
+          parsed.push(closest[0].term);
+          cursor += 1;
+          continue;
+        }
+        if (closest.length > 1) {
+          uncertain = { raw: words[cursor], options: closest.slice(0, 4).map((item) => item.term) };
+          break;
+        }
+        // Palabra no reconocida: conservarla como ingrediente personalizado, sin inventar una corrección.
+        parsed.push(words[cursor]);
+        cursor += 1;
       }
       if (parsed.length) incoming.push(...parsed);
-      else incoming.push(segment.replace(/^(?:un|una|unos|unas|de)\s+/i, "").trim());
+      if (uncertain) {
+        const uniqueParsed = [...new Set(parsed)];
+        if (uniqueParsed.length) setItems((old) => [...old, ...uniqueParsed.filter((item) => !old.some((x) => normalize(x) === normalize(item)))]);
+        setIngredientClarification(uncertain);
+        setEntry(segment);
+        return;
+      }
     }
     const unique = [...new Map(incoming.filter(Boolean).map((part) => {
       const normalized = clean(part);
@@ -304,6 +346,12 @@ export default function Home() {
         <div className="input-card">
           <label className="field-label" htmlFor="ingredient">ESCRIBIR INGREDIENTES</label>
           <div className="entry-row"><input id="ingredient" value={entry} onChange={(e) => setEntry(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addIngredient(entry); }} placeholder="Ej.: papa, huevo, tomate..." /><button className="add-button" onClick={() => addIngredient(entry)}>+ Agregar</button></div>
+          {ingredientClarification && <div className="detected-list" role="status">
+            <b>¿QUÉ INGREDIENTE QUISISTE ESCRIBIR?</b>
+            <p>No estoy seguro de “{ingredientClarification.raw}”. Elegí una opción o corregilo manualmente.</p>
+            <div className="detected-chips">{ingredientClarification.options.map((option) => <button key={option} className="suggestion" onClick={() => { setIngredientClarification(null); setEntry(""); addIngredient(option); }}>{option}</button>)}</div>
+            <button className="clear-button" onClick={() => setIngredientClarification(null)}>No es ninguno</button>
+          </div>}
           <div className="suggestion-row"><span>Ideas:</span>{suggestions.slice(0, 8).map((s) => <button key={s} className="suggestion" onClick={() => addIngredient(s)}>{s}</button>)}</div>
           <div className="divider-label"><span></span>O TAMBIÉN<span></span></div>
           <button className="photo-button" onClick={() => fileRef.current?.click()}><span className="photo-icon">▧</span><span><b>Fotografiar ingredientes</b><small>Elegí una foto de tu galería</small></span><span className="photo-arrow">↗</span></button>
