@@ -109,7 +109,7 @@ export default function Home() {
   const addIngredient = (value: string) => {
     // Admite listas con separadores y frases naturales escritas solo con espacios.
     const terms = [
-      "queso mozzarella", "queso rallado", "queso crema", "queso cheddar", "queso azul",
+      "queso mozzarella", "mozzarella", "muzarella", "queso rallado", "queso crema", "queso cheddar", "queso azul",
       "tomate cherry", "tomate triturado", "tomate perita", "cebolla de verdeo", "cebolla morada",
       "leche condensada", "leche en polvo", "crema de leche", "pan rallado", "harina integral",
       "harina leudante", "harina de maiz", "maiz dulce", "pure de tomate", "salsa de tomate",
@@ -168,7 +168,7 @@ export default function Home() {
         const candidates = normalizedTerms
           .filter((term) => !term.includes(" "))
           .map((term) => ({ term, score: distance(word, clean(term)) }))
-          .filter((item) => item.score > 0 && item.score <= (word.length >= 8 ? 2 : 1))
+          .filter((item) => item.score > 0 && item.score <= (word.length >= 6 ? 2 : word.length >= 4 ? 1 : 0))
           .sort((a, b) => a.score - b.score);
         const best = candidates[0]?.score;
         const closest = candidates.filter((item) => item.score === best);
