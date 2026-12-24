@@ -49,12 +49,15 @@ function validateRecipes(raw: unknown, available: string[]) {
     if (!candidate || typeof candidate !== "object") continue;
     const r = candidate as Record<string, unknown>;
     if (typeof r.name !== "string" || typeof r.description !== "string" || !Array.isArray(r.ingredients) || !Array.isArray(r.amounts) || !Array.isArray(r.steps)) continue;
-    const requested = r.ingredients.filter((x): x is string => typeof x === "string");
+    const ingredientValues = r.ingredients as unknown[];
+    const amountValues = r.amounts as unknown[];
+    const stepValues = r.steps as unknown[];
+    const requested = ingredientValues.filter((x): x is string => typeof x === "string");
     const used = [...new Set(requested.map((x) => basket.get(normalize(x))).filter((x): x is string => Boolean(x)))];
-    if (!used.length || used.length !== requested.length || used.length !== r.ingredients.length || r.amounts.length !== r.ingredients.length) continue;
+    if (!used.length || used.length !== requested.length || used.length !== ingredientValues.length || amountValues.length !== ingredientValues.length) continue;
     const key = normalize(r.name);
     if (seen.has(key)) continue;
-    const steps = r.steps.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 7);
+    const steps = stepValues.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 7);
     if (steps.length < 3) continue;
     const optional = Array.isArray(r.optionalIngredients)
       ? [...new Set(r.optionalIngredients.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))]
@@ -68,7 +71,7 @@ function validateRecipes(raw: unknown, available: string[]) {
       level: ["Muy fácil", "Fácil", "Intermedio", "Avanzado"].includes(String(r.level)) ? String(r.level) : "Fácil",
       servings: Number.isFinite(r.servings) ? Math.max(1, Math.min(8, Math.round(Number(r.servings)))) : 1,
       ingredients: used,
-      amounts: used.map((_, i) => typeof r.amounts[i] === "string" ? (r.amounts[i] as string).slice(0, 50) : "A gusto"),
+      amounts: used.map((_, i) => typeof amountValues[i] === "string" ? (amountValues[i] as string).slice(0, 50) : "A gusto"),
       optionalIngredients: optional.slice(0, 5),
       description: r.description.trim().slice(0, 300),
       steps: steps.map((x) => x.trim().slice(0, 500)),
