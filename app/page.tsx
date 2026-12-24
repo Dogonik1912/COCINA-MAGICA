@@ -166,6 +166,7 @@ export default function Home() {
   };
 
   const [generatedRecipes, setGeneratedRecipes] = useState<Recipe[]>([]);
+  const [generationRequest, setGenerationRequest] = useState(0);
   const [generationStatus, setGenerationStatus] = useState<"idle" | "loading" | "error">("idle");
   const [generationMessage, setGenerationMessage] = useState("");
 
@@ -178,6 +179,7 @@ export default function Home() {
     }
     let cancelled = false;
     const controller = new AbortController();
+    setGeneratedRecipes([]);
     setGenerationStatus("loading");
     setGenerationMessage("La IA está imaginando preparaciones nuevas con tus ingredientes...");
     const timer = window.setTimeout(async () => {
@@ -228,7 +230,7 @@ export default function Home() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [items]);
+  }, [items, generationRequest]);
 
 
 
@@ -355,7 +357,7 @@ export default function Home() {
           {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <span key={item.name}>{item.name} · {Math.round(item.score * 100)}%</span>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
           <ProductRecognition onAdd={addIngredient} />
           {items.length > 0 && <div className="ingredient-list"><div className="chips-title">TUS INGREDIENTES <span>{items.length}</span></div><div className="chips">{items.map((item) => <button key={item} className="chip" onClick={() => setItems((old) => old.filter((x) => x !== item))}>{item} <b>×</b></button>)}</div><button className="clear-button" onClick={() => setItems([])}>Limpiar lista</button></div>}
-          <button className="search-button" onClick={() => { if (entry.trim()) addIngredient(entry); window.setTimeout(() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" }), 80); }}>✦ &nbsp; ¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?</button>
+          <button className="search-button" disabled={generationStatus === "loading"} onClick={() => { if (entry.trim()) addIngredient(entry); if (items.length || entry.trim()) setGenerationRequest((value) => value + 1); window.setTimeout(() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" }), 80); }}>✦ &nbsp; {generationStatus === "loading" ? "BUSCANDO PREPARACIONES..." : "¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?"}</button>
         </div>
       </section>
 
