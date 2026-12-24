@@ -160,7 +160,7 @@ export default function Home() {
   };
 
   const shareApp = async () => {
-    const url = window.location.origin;
+    const url = "https://cocina-magica.vercel.app/";
     const text = "Descubrí qué cocinar con lo que tenés en casa en Cocina Mágica.";
     if (navigator.share) {
       try { await navigator.share({ title: "Cocina Mágica", text, url }); } catch {}
