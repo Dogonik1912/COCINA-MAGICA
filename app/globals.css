@@ -149,3 +149,14 @@
 .product-results .search-button{margin-top:3px}
 .product-disclaimer{display:block;margin-top:12px}
 @media(max-width:480px){.product-recognition{padding:13px}.barcode-row input{font-size:11px}}
+
+/* Persistent cooking tools */
+.serving-controls{display:flex;align-items:center;gap:12px;margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#ffffff80}
+.serving-controls span{margin-right:auto;font-size:13px;font-weight:700}
+.serving-controls button{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:20px;cursor:pointer}
+.serving-controls button:disabled{opacity:.4;cursor:not-allowed}
+.shopping-section{max-width:1100px;margin:32px auto;padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.shopping-section ul{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.shopping-section li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:#f3f8f8}
+.shopping-section li button{border:0;background:transparent;font-size:20px;cursor:pointer;color:#8a3f36}
+@media(max-width:600px){.shopping-section{margin:20px 12px;padding:16px}.serving-controls{gap:8px}}
