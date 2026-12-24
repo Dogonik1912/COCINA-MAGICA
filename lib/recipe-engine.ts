@@ -264,5 +264,14 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   }
 
   // If every supplied item is recognized but no compatible combination exists, do not fabricate a dish.
-  return out.slice(0, 2).map((r, i) => ({ ...r, id: -(i + 1) }));
+  const priority = (name: string) => {
+    const n = normalize(name);
+    if (/milanesa|empanada|locro|pastel de papas|noquis|tallarines caseros/.test(n)) return 100;
+    if (/pizza|tarta|risotto|arroz con leche|panqueque|guiso nutritivo|guiso de lentejas/.test(n)) return 90;
+    if (/omelette|frittata|tortilla|sopa cremosa|gratinadas|compota/.test(n)) return 80;
+    if (/ensalada completa|postre de frutas|batido|avena cremosa/.test(n)) return 70;
+    if (/salteado|con verduras|con vegetales/.test(n)) return 40;
+    return 20;
+  };
+  return out.sort((a, b) => priority(b.name) - priority(a.name)).slice(0, 2).map((r, i) => ({ ...r, id: -(i + 1) }));
 }
