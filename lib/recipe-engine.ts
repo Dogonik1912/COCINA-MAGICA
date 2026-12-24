@@ -1,205 +1,151 @@
 export type GeneratedRecipe = {
   id: number; name: string; category: string; time: number; level: string;
   ingredients: string[]; amounts: string[]; extras: string[]; missing: string[];
-  description: string; steps: string[]; emoji: string; color: string; photo?: string;
+  description: string; steps: string[]; emoji: string; color: string;
+  servings?: number; prepTime?: number; cookTime?: number; photo?: string;
 };
 
-const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
-
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 type Role = "protein" | "vegetable" | "fruit" | "starch" | "dairy" | "legume" | "sweet" | "seasoning" | "liquid" | "nut" | "unknown";
 const aliases: Record<Exclude<Role, "unknown">, string[]> = {
   protein: ["pollo","pechuga","muslo","carne","ternera","vaca","res","cerdo","bondiola","cordero","pescado","atun","sardina","salmon","merluza","camaron","langostino","mariscos","jamon","panceta","tocino","salchicha","chorizo","huevo","huevos","tofu","tempeh","seitan"],
-  vegetable: ["papa","patata","batata","boniato","zanahoria","zapallo","calabaza","zapallito","zucchini","berenjena","tomate","tomates","cebolla","cebolla de verdeo","ajo","morron","pimiento","pepino","lechuga","acelga","espinaca","brocoli","coliflor","repollo","rucula","esparrago","apio","remolacha","rabanito","choclo","maiz","arveja","chaucha","puerro","hinojo","jengibre","hongos","champinon","setas","kale"],
+  vegetable: ["papa","patata","batata","boniato","zanahoria","zapallo","calabaza","zapallito","zucchini","berenjena","tomate","tomates","cebolla","cebolla de verdeo","ajo","morron","pimiento","pepino","lechuga","acelga","espinaca","brocoli","coliflor","repollo","rucula","esparrago","apio","remolacha","rabanito","choclo","maiz","arveja","chaucha","puerro","hinojo","jengibre","hongos","champinon","setas","kale","mandioca","yuca"],
   fruit: ["manzana","pera","banana","platano","frutilla","fresa","durazno","melocoton","ciruela","uva","kiwi","naranja","mandarina","limon","lima","pomelo","anana","pina","melon","sandia","mango","papaya","palta","aguacate","cereza","arandano","frambuesa","higo","membrillo","coco","granada"],
-  starch: ["arroz","fideos","pasta","tallarines","espagueti","avena","quinoa","polenta","cuscus","couscous","trigo","cebada","harina","pan","tortilla","tapioca","masa","pan rallado","sandwich","pizza"],
+  starch: ["arroz","fideos","pasta","tallarines","espagueti","avena","quinoa","polenta","cuscus","couscous","trigo","cebada","harina","pan","tostada","tortilla","tapioca","masa","pan rallado","pizza","galletitas","galleta"],
   dairy: ["leche","queso","muzarella","mozzarella","ricota","requeson","yogur","yogurt","crema","nata","manteca","mantequilla","kefir"],
   legume: ["lenteja","lentejas","garbanzo","garbanzos","poroto","porotos","frijol","frijoles","soja","arvejas secas"],
   sweet: ["azucar","miel","dulce de leche","chocolate","cacao","mermelada","vainilla","canela","pasas","datiles","edulcorante"],
   seasoning: ["sal","pimienta","aceite","aceite de oliva","vinagre","oregano","comino","pimenton","aji molido","nuez moscada","romero","tomillo","perejil","albahaca","cilantro","salsa de soja","mostaza","mayonesa","ketchup","caldo"],
   liquid: ["agua","jugo","zumo","vino","cerveza","cafe","te","mate"],
-  nut: ["nuez","nueces","almendra","almendras","mani","cacahuate","avellana","pistacho","chia","sesamo","semillas de girasol","semillas de zapallo"],
+  nut: ["nuez","nueces","almendra","almendras","mani","cacahuate","avellana","pistacho","chia","sesamo","semillas de girasol","semillas de zapallo"]
 };
 const classify = (value: string): Role => {
-  let v = normalize(value).replace(/^\d+[\s,.]*/, "");
-  v = v.replace(/^(?:una?\s+)?(?:lata|latas|conserva|conservas|frasco|paquete|envase)\s+de\s+/, "");
-  v = v.replace(/\s+(?:en\s+)?(?:lata|latas|conserva|conservas|aceite|agua)$/, "");
+  let v = norm(value).replace(/^\d+[\s,.]*/, "").replace(/^(?:una?\s+)?(?:lata|latas|conserva|conservas|frasco|paquete|envase)\s+de\s+/, "").replace(/\s+(?:en\s+)?(?:lata|latas|conserva|conservas|aceite|agua)$/, "");
   for (const role of Object.keys(aliases) as Exclude<Role,"unknown">[]) {
-    if (aliases[role].some((a) => v === normalize(a) || v === normalize(a) + "s" || v.startsWith(normalize(a) + " "))) return role;
+    if (aliases[role].some((a) => v === norm(a) || v === norm(a) + "s" || v.startsWith(norm(a) + " "))) return role;
   }
   return "unknown";
 };
-const select = (items: string[], role: Role) => items.filter((x) => classify(x) === role);
-const isEgg = (s: string) => /\bhuevos?\b/.test(normalize(s));
-const isBread = (s: string) => /\bpan\b|tostada|rebanada/.test(normalize(s));
-const isRice = (s: string) => /arroz/.test(normalize(s));
-const isPasta = (s: string) => /fideo|pasta|tallar|espagueti/.test(normalize(s));
-const isMayoOrSauce = (s: string) => /mayonesa|mostaza|ketchup|salsa/.test(normalize(s));
-const isBasicSeasoning = (s: string) => /^(sal|pimienta|aceite|aceite de oliva|vinagre|oregano|comino|pimenton|aji molido|romero|tomillo|perejil|albahaca|cilantro|agua|caldo)$/i.test(normalize(s));
+const pick = (a: string[], r: Role) => a.filter((x) => classify(x) === r);
+const match = (s: string, re: RegExp) => re.test(norm(s));
+const egg = (s: string) => match(s, /\bhuevos?\b/);
+const bread = (s: string) => match(s, /\bpan\b|tostada|rebanada|galleta/);
+const rice = (s: string) => match(s, /\barroz\b/);
+const pasta = (s: string) => match(s, /fideo|pasta|tallar|espagueti/);
+const basic = (s: string) => /^(sal|pimienta|aceite|aceite de oliva|vinagre|oregano|comino|pimenton|aji molido|romero|tomillo|perejil|albahaca|cilantro|agua|caldo)$/i.test(norm(s));
 
-function recipe(items: string[], name: string, category: string, time: number, level: string, emoji: string, color: string, steps: string[], used: string[]): GeneratedRecipe {
-  const selected = [...new Set(used)].filter((x) => items.some((item) => normalize(item) === normalize(x)));
+function build(items: string[], name: string, category: string, time: number, emoji: string, color: string, steps: string[], used: string[], extras: string[] = [], description?: string): GeneratedRecipe {
+  const ingredients = [...new Set(used)].filter((x) => items.some((i) => norm(i) === norm(x)));
+  const optional = [...new Set(extras)].filter((x) => !items.some((i) => norm(i) === norm(x)));
   return {
-    id: 0, name, category, time, level, ingredients: selected,
-    amounts: selected.map((item) => isBasicSeasoning(item) ? "A gusto" : "Cantidad necesaria"),
-    extras: [], missing: [],
-    description: `Preparación creada con tus ingredientes: ${selected.join(", ")}. No requiere ingredientes adicionales.`,
-    steps, emoji, color
+    id: 0, name, category, time, level: time <= 15 ? "Muy fácil" : "Fácil",
+    ingredients, amounts: ingredients.map((x) => basic(x) ? "A gusto" : "Cantidad necesaria"),
+    extras: optional, missing: [],
+    description: description ?? ("Preparación basada en tus ingredientes: " + ingredients.join(", ") + ". " + (optional.length ? "Agregados opcionales: " + optional.join(", ") + "." : "No requiere compras adicionales.")),
+    steps, emoji, color, servings: 1
   };
 }
 
-/**
- * Generador local basado en compatibilidad culinaria y técnicas.
- * Cada receta declara únicamente ingredientes ingresados por la persona.
- * Si una combinación no permite un plato único, propone preparaciones sencillas
- * usando subconjuntos compatibles; nunca completa una receta con ingredientes ausentes.
- */
 export function composeRecipes(input: string[]): GeneratedRecipe[] {
-  const items = [...new Map(input.map((s) => s.trim()).filter(Boolean).map((s) => [normalize(s), s])).values()];
+  const items = [...new Map(input.map((s) => s.trim()).filter(Boolean).map((s) => [norm(s), s])).values()];
   if (!items.length) return [];
+  const proteins = pick(items, "protein"), eggs = proteins.filter(egg), meats = proteins.filter((x) => !egg(x));
+  const veg = pick(items, "vegetable"), fruit = pick(items, "fruit"), starch = pick(items, "starch");
+  const dairy = pick(items, "dairy"), legumes = pick(items, "legume"), sweets = pick(items, "sweet");
+  const season = items.filter((x) => classify(x) === "seasoning"), nuts = pick(items, "nut");
+  const sauces = items.filter((x) => match(x, /mayonesa|mostaza|ketchup|salsa|aderezo/));
+  const out: GeneratedRecipe[] = [], names = new Set<string>();
+  const add = (r: GeneratedRecipe) => { const k = norm(r.name); if (r.ingredients.length && !names.has(k)) { names.add(k); out.push(r); } };
+  const withSeason = (a: string[]) => [...a, ...season.filter((x) => a.includes(x))];
+  const optionalGarlic = items.some((x) => match(x, /ajo/)) ? [] : ["ajo (opcional)"];
 
-  const proteins = select(items, "protein");
-  const eggs = proteins.filter(isEgg);
-  const otherProteins = proteins.filter((x) => !isEgg(x));
-  const vegetables = select(items, "vegetable");
-  const fruits = select(items, "fruit");
-  const starches = select(items, "starch");
-  const dairy = select(items, "dairy");
-  const legumes = select(items, "legume");
-  const sweets = select(items, "sweet");
-  const nuts = select(items, "nut");
-  const sauces = items.filter(isMayoOrSauce);
-  const usefulSeasonings = items.filter((x) => classify(x) === "seasoning" && !isBasicSeasoning(x));
-  const food = items.filter((x) => !isBasicSeasoning(x) && classify(x) !== "liquid");
-  const out: GeneratedRecipe[] = [];
-  const add = (r: GeneratedRecipe) => {
-    if (r.ingredients.length && !out.some((x) => x.name === r.name)) out.push(r);
-  };
-  const seasoningsFor = (subset: string[]) => usefulSeasonings.filter((x) => subset.includes(x));
-  const withSeasonings = (subset: string[]) => [...subset, ...seasoningsFor(subset)];
-
-  // Starchy bases are only paired with proteins/vegetables that are actually present.
-  for (const base of starches) {
-    if (isRice(base) && (otherProteins.length || vegetables.length || legumes.length || eggs.length)) {
-      const additions = [...otherProteins.slice(0, 1), ...vegetables.slice(0, 2), ...legumes.slice(0, 1), ...eggs.slice(0, 1)];
-      const used = withSeasonings([base, ...additions]);
-      const title = `${base[0].toUpperCase() + base.slice(1)} salteado con ${additions.map((x) => x.toLowerCase()).join(" y ")}`;
-      add(recipe(items, title, "Almuerzo", 30, "Fácil", "🍚", "yellow", [
-        `Cociná ${base} hasta que esté tierno y escurrilo si corresponde.`,
-        ...otherProteins.slice(0, 1).map((x) => `Cociná completamente ${x} en una sartén; reservá.`),
-        ...vegetables.slice(0, 2).map((x) => `Cortá ${x} y cocinalo hasta que esté tierno.`),
-        ...eggs.slice(0, 1).map((x) => `Cociná ${x} completamente, revuelto o incorporado al final.`),
-        "Uní solamente los ingredientes preparados, mezclá y calentá un minuto. Terminá con los condimentos incluidos, si los hay."
-      ], used));
-    } else if (isPasta(base) && (otherProteins.length || vegetables.length || dairy.length || legumes.length)) {
-      const additions = [...otherProteins.slice(0, 1), ...vegetables.slice(0, 2), ...dairy.slice(0, 1), ...legumes.slice(0, 1)];
-      const used = withSeasonings([base, ...additions]);
-      add(recipe(items, `${base} con ${additions.map((x) => x.toLowerCase()).join(" y ")}`, "Almuerzo", 25, "Fácil", "🍝", "peach", [
-        `Cociná ${base} en agua hasta que esté a punto y escurrilo.`,
-        ...otherProteins.slice(0, 1).map((x) => `Cociná completamente ${x} en una sartén.`),
-        ...vegetables.slice(0, 2).map((x) => `Cortá ${x} y saltealo o cocinalo hasta que esté tierno.`),
-        ...dairy.slice(0, 1).map((x) => `Incorporá ${x} al final para unir la preparación, sin dejar que se queme.`),
-        "Mezclá con la pasta y serví caliente."
-      ], used));
+  // Cada alimento puede generar alternativas de técnica por separado.
+  for (const e of eggs.slice(0, 1)) {
+    add(build(items, "Huevos revueltos", "Desayuno", 7, "🍳", "yellow", ["Batí " + e + " apenas para unir clara y yema.", "Cociná a fuego bajo en sartén antiadherente, revolviendo suavemente hasta que cuaje.", "Retirá antes de que se seque."], withSeason([e]), dairy.length ? [] : ["un chorrito de leche (opcional)"]));
+    add(build(items, "Huevo duro", "Desayuno", 12, "🥚", "yellow", ["Cociná " + e + " en agua hirviendo suave durante 9–11 minutos.", "Enfriá, pelá y serví."], [e]));
+    add(build(items, "Huevo pasado por agua", "Desayuno", 6, "🥚", "yellow", ["Cociná " + e + " en agua hirviendo suave durante 5–6 minutos.", "Enfriá brevemente y serví en su cáscara."], [e]));
+    add(build(items, "Huevo poché", "Desayuno", 8, "🍳", "peach", ["Llevá agua a hervor muy suave.", "Deslizá " + e + " abierto en una taza dentro del agua.", "Cociná 3–4 minutos y retiralo con espumadera."], [e], ["un chorrito de vinagre (opcional)"]));
+    add(build(items, "Huevo frito", "Desayuno", 5, "🍳", "yellow", ["Calentá una sartén antiadherente; usá aceite solo si está en tu lista.", "Cociná " + e + " hasta que la clara esté completamente cuajada."], withSeason([e])));
+    add(build(items, "Sopa liviana de huevo", "Cena", 15, "🍲", "green", ["Calentá agua en una olla; usá caldo si lo tenés ingresado.", "Batí " + e + " y volcá en hilo sobre el líquido caliente mientras revolvés.", "Cociná hasta que el huevo esté completamente cuajado y serví."], withSeason([e]), [...optionalGarlic, ...(starch.length ? [] : ["arroz o fideos (opcional, si tenés)"] )], "Una sopa básica hecha con el huevo disponible. Ajo, arroz o fideos son ideas opcionales, no requisitos."));
+    if (veg.length || dairy.length || meats.length) {
+      const addIns = [...veg.slice(0, 2), ...dairy.slice(0, 1), ...meats.slice(0, 1)];
+      add(build(items, "Tortilla abierta con " + addIns.join(" y "), "Almuerzo", 18, "🍳", "yellow", [...addIns.map((x) => "Cortá " + x + " pequeño y cociná previamente lo que lo necesite."), "Batí " + e + ", incorporá lo preparado y cociná a fuego bajo hasta que el centro esté firme."], withSeason([e, ...addIns])));
     }
   }
 
-  // Egg-based preparations: the chosen additions must be present and compatible.
-  if (eggs.length) {
-    if (vegetables.length || dairy.length || otherProteins.length) {
-      const additions = [...vegetables.slice(0, 2), ...dairy.slice(0, 1), ...otherProteins.slice(0, 1)];
-      const used = withSeasonings([...eggs.slice(0, 1), ...additions]);
-      add(recipe(items, `Tortilla tierna de ${additions.map((x) => x.toLowerCase()).join(" y ")}`, "Almuerzo", 20, "Fácil", "🍳", "yellow", [
-        ...additions.map((x) => `Cortá ${x} en trozos pequeños y cocinalo previamente si necesita cocción.`),
-        `Batí ${eggs[0]} y mezclalo con los ingredientes preparados.`,
-        "Cociná a fuego bajo en sartén antiadherente hasta que el centro esté completamente firme. Dala vuelta con cuidado si hace falta."
-      ], used));
+  for (const f of fruit.slice(0, 2)) {
+    add(build(items, f[0].toUpperCase() + f.slice(1) + " fresca", "Merienda", 3, "🍎", "peach", ["Lavá " + f + ", retirale las partes no comestibles y cortá como prefieras.", "Serví fresca."], [f]));
+    add(build(items, f[0].toUpperCase() + f.slice(1) + " al horno", "Postres", 25, "🍏", "peach", ["Lavá " + f + ", cortá en mitades o gajos y retirale semillas o carozo.", "Horneá a temperatura media hasta que esté tierna y ligeramente dorada.", "Serví tibia o fría."], [f], sweets.length ? [] : ["canela o azúcar (opcional)"]));
+    add(build(items, "Compota de " + f.toLowerCase(), "Postres", 20, "🍎", "peach", ["Cortá " + f + " en cubitos.", "Cociná tapada a fuego bajo con un fondo de agua, revolviendo hasta que se ablande.", "Pisá para una textura rústica o dejá trocitos; enfriá."], [f], sweets.length ? [] : ["azúcar o miel (opcional)"]));
+  }
+
+  for (const v of veg.slice(0, 3)) {
+    add(build(items, v[0].toUpperCase() + v.slice(1) + " al horno", "Cena", 30, "🥕", "green", ["Lavá y cortá " + v + " en piezas parejas.", "Horneá a temperatura media-alta hasta que esté tierno y dorado.", "Condimentá solo con lo disponible."], withSeason([v])));
+    add(build(items, v[0].toUpperCase() + v.slice(1) + " al vapor", "Cena", 15, "🥦", "green", ["Cortá " + v + " en piezas similares.", "Cociná al vapor hasta que esté tierno pero conserve su forma.", "Serví con los condimentos disponibles o tal cual."], withSeason([v])));
+    add(build(items, "Puré o crema de " + v.toLowerCase(), "Cena", 25, "🥣", "green", ["Cociná " + v + " en agua hasta que esté muy tierno.", "Escurrí reservando líquido y pisá o procesá hasta lograr textura de puré o crema.", "Ajustá la consistencia con el líquido de cocción."], withSeason([v]), dairy.length ? [] : ["leche o crema (opcional)"]));
+  }
+
+  for (const l of legumes.slice(0, 2)) {
+    add(build(items, "Ensalada de " + l.toLowerCase(), "Almuerzo", 10, "🥗", "green", ["Si " + l + " está seco, remojá y cociná hasta que esté tierno; si ya está cocido, enjuagá y escurrí.", "Dejá entibiar y combiná con vegetales disponibles.", "Condimentá y serví."], withSeason([l, ...veg.slice(0, 2)])));
+    add(build(items, "Puré rústico de " + l.toLowerCase(), "Cena", 20, "🥣", "green", ["Cociná " + l + " hasta que esté muy tierno.", "Pisá o procesá con un poco de líquido de cocción.", "Condimentá con lo disponible."], withSeason([l])));
+    add(build(items, "Sopa cremosa de " + l.toLowerCase(), "Cena", 30, "🍲", "green", ["Cociná " + l + " hasta que esté tierno.", "Agregá agua de cocción y procesá una parte para espesar.", "Calentá y serví."], withSeason([l]), [...optionalGarlic, ...(veg.length ? [] : ["zanahoria o zapallo (opcional)"])]));
+  }
+
+  for (const b of starch) {
+    if (rice(b)) add(build(items, "Arroz blanco simple", "Almuerzo", 20, "🍚", "yellow", ["Enjuagá " + b + " si hace falta.", "Cociná en agua hasta que esté tierno y el líquido se absorba.", "Dejá reposar tapado y soltá los granos."], withSeason([b])));
+    if (pasta(b)) add(build(items, "Fideos simples con condimentos", "Almuerzo", 15, "🍝", "peach", ["Herví " + b + " en agua hasta que esté al dente y escurrí.", "Mezclá con los condimentos ingresados o serví tal cual."], withSeason([b]), ["ajo o hierbas (opcional)"]));
+    if ((rice(b) || pasta(b)) && (veg.length || meats.length || eggs.length || legumes.length || dairy.length)) {
+      const extras = [...veg.slice(0, 2), ...meats.slice(0, 1), ...eggs.slice(0, 1), ...legumes.slice(0, 1), ...dairy.slice(0, 1)];
+      add(build(items, b + " salteado con " + extras.join(" y "), "Almuerzo", 25, "🍲", "yellow", ["Cociná " + b + " y escurrí.", ...extras.map((x) => "Prepará " + x + " y cociná por completo lo que lo requiera."), "Uní y calentá todo hasta que esté bien caliente."], withSeason([b, ...extras])));
     }
   }
 
-  // Legumes and protein pairings.
-  if (legumes.length && (vegetables.length || otherProteins.length || eggs.length)) {
-    const additions = [...vegetables.slice(0, 2), ...otherProteins.slice(0, 1), ...eggs.slice(0, 1)];
-    add(recipe(items, `Guiso suave de ${[legumes[0], ...additions].map((x) => x.toLowerCase()).join(" y ")}`, "Almuerzo", 45, "Fácil", "🍲", "green", [
-      `Cociná ${legumes[0]} hasta que esté tierno; si ya está cocido, enjuagalo y escurrilo.`,
-      ...additions.map((x) => `Prepará ${x}; cociná por completo los ingredientes que lo requieran.`),
-      "Uní los ingredientes en una olla y cociná a fuego bajo unos minutos para integrar. No agregues ingredientes que no estén en tu lista."
-    ], withSeasonings([legumes[0], ...additions])));
-  }
-  if (otherProteins.length && vegetables.length) {
-    const additions = [...otherProteins.slice(0, 1), ...vegetables.slice(0, 3)];
-    add(recipe(items, `Salteado de ${additions.map((x) => x.toLowerCase()).join(" y ")}`, "Almuerzo", 25, "Fácil", "🥘", "green", [
-      `Cortá ${additions.join(", ")} en piezas parejas.`,
-      ...otherProteins.slice(0, 1).map((x) => `Cociná completamente ${x} primero.`),
-      "Agregá las verduras según su dureza, comenzando por las que necesitan más tiempo.",
-      "Terminá la cocción cuando todo esté tierno y la proteína esté completamente cocida."
-    ], withSeasonings(additions)));
-  }
-  if (vegetables.length >= 2 && !otherProteins.length && !eggs.length && !starches.length) {
-    const additions = vegetables.slice(0, 4);
-    add(recipe(items, `Verduras doradas de ${additions.map((x) => x.toLowerCase()).join(" y ")}`, "Cena", 30, "Fácil", "🥕", "green", [
-      `Lavá y cortá ${additions.join(", ")} en piezas de tamaño similar.`,
-      "Cociná en horno o sartén antiadherente, comenzando por las verduras más firmes.",
-      "Retirá cuando estén tiernas y doradas. Usá únicamente los condimentos que ingresaste."
-    ], withSeasonings(additions)));
-  }
-
-  // Bread as a flexible base for a filled or topped preparation.
-  if (starches.some(isBread)) {
-    const bread = starches.find(isBread)!;
-    const toppings = [...vegetables.slice(0, 2), ...dairy.slice(0, 1), ...otherProteins.slice(0, 1), ...sauces.slice(0, 1), ...fruits.slice(0, 1)];
-    if (toppings.length) {
-      add(recipe(items, `Pan con cobertura de ${toppings.map((x) => x.toLowerCase()).join(" y ")}`, "Merienda", 12, "Muy fácil", "🥪", "peach", [
-        `Tostá o calentá ${bread} según la textura que prefieras.`,
-        ...toppings.map((x) => `Cortá o prepará ${x} para usarlo como cobertura o relleno.`),
-        "Distribuí los ingredientes sobre el pan o armá un relleno. Los ingredientes que requieran cocción deben cocinarse por completo antes de servir."
-      ], withSeasonings([bread, ...toppings])));
+  const salad = [...veg.slice(0, 3), ...fruit.slice(0, 1), ...legumes.slice(0, 1)];
+  if (salad.length >= 2) add(build(items, "Ensalada fresca de " + salad.join(" y "), "Almuerzo", 12, "🥗", "green", salad.map((x) => "Lavá y cortá " + x + ".").concat(["Combiná y condimentá con lo que tengas.", "Serví fresca."]), withSeason(salad)));
+  const spread = [...dairy.slice(0, 1), ...legumes.slice(0, 1), ...veg.filter((x) => match(x, /palta|aguacate|berenjena/)).slice(0, 1), ...sauces.slice(0, 1)];
+  if (spread.length) add(build(items, "Dip o untable de " + spread.join(" y "), "Merienda", 12, "🥣", "peach", ["Cociná previamente lo que lo requiera.", "Pisá o procesá " + spread.join(" y ") + " hasta lograr una pasta.", "Ajustá textura con un poquito de agua o líquido de cocción."], withSeason(spread), bread(starch[0] ?? "") ? [] : ["pan o tostadas para acompañar (opcional)"]));
+  if (starch.some(bread)) {
+    const base = starch.find(bread)!;
+    const filling = [...veg.slice(0, 2), ...dairy.slice(0, 1), ...meats.slice(0, 1), ...eggs.slice(0, 1), ...sauces.slice(0, 1)];
+    if (filling.length) {
+      add(build(items, "Sándwich o tostado de " + filling.join(" y "), "Merienda", 12, "🥪", "peach", ["Prepará el relleno con " + filling.join(", ") + "; cociná completamente lo que lo necesite.", "Rellená " + base + ".", "Serví frío o tostá hasta dorar."], withSeason([base, ...filling])));
+      add(build(items, "Canapés de " + filling.slice(0, 2).join(" y "), "Entradas", 15, "🍞", "peach", ["Cortá " + base + " en piezas pequeñas y tostá ligeramente.", "Prepará " + filling.slice(0, 2).join(" y ") + " en una textura fácil de untar o colocar encima.", "Armá porciones pequeñas y serví."], withSeason([base, ...filling.slice(0, 2)])));
     }
   }
-
-  // Fruit, dairy and sweet combinations.
-  if (fruits.length && (dairy.length || sweets.length || nuts.length)) {
-    const additions = [...dairy.slice(0, 1), ...sweets.slice(0, 1), ...nuts.slice(0, 1)];
-    add(recipe(items, `Postre de ${[fruits[0], ...additions].map((x) => x.toLowerCase()).join(" y ")}`, "Postres", 12, "Muy fácil", "🍓", "peach", [
-      ...fruits.slice(0, 3).map((x) => `Lavá y cortá ${x}.`),
-      ...additions.map((x) => `Prepará ${x} para acompañar la fruta.`),
-      "Combiná en porciones individuales y serví frío."
-    ], withSeasonings([...fruits.slice(0, 3), ...additions])));
+  if (veg.length && (eggs.length || dairy.length || legumes.length || starch.some((x) => match(x, /harina|avena|pan rallado/)))) {
+    const base = [...veg.slice(0, 2), ...eggs.slice(0, 1), ...dairy.slice(0, 1), ...legumes.slice(0, 1)];
+    add(build(items, "Croquetas de " + base.join(" y "), "Cena", 30, "🧆", "yellow", ["Cociná los vegetales hasta que estén tiernos y escurrilos bien.", "Pisá o picá fino y mezclá con los otros ingredientes hasta formar una pasta moldeable.", "Formá croquetas y cociná al horno o en sartén antiadherente; asegurá la cocción completa."], withSeason(base), starch.some((x) => match(x, /harina|pan rallado/)) ? [] : ["una cucharada de harina o pan rallado (opcional, solo si hace falta unir)"]));
   }
-  if (starches.some((x) => /harina|avena/.test(normalize(x))) && eggs.length && (dairy.length || fruits.length || sweets.length)) {
-    const base = starches.find((x) => /harina|avena/.test(normalize(x)))!;
-    const additions = [eggs[0], ...dairy.slice(0, 1), ...fruits.slice(0, 1), ...sweets.slice(0, 1)];
-    add(recipe(items, `Masa a la sartén con ${additions.map((x) => x.toLowerCase()).join(" y ")}`, "Merienda", 20, "Fácil", "🥞", "yellow", [
-      `Mezclá ${base} con ${additions.join(", ")} hasta obtener una preparación homogénea.`,
-      "Dejá reposar unos minutos para hidratar la harina o avena.",
-      "Cociná porciones pequeñas en sartén antiadherente a fuego medio-bajo, hasta que estén cocidas por dentro."
-    ], withSeasonings([base, ...additions])));
+  if (meats.length && veg.length) {
+    const pair = [meats[0], ...veg.slice(0, 2)];
+    add(build(items, "Salteado de " + pair.join(" y "), "Almuerzo", 25, "🥘", "green", ["Cortá " + pair.join(" y ") + " en piezas parejas.", "Cociná " + meats[0] + " completamente antes de incorporar vegetales.", "Agregá las verduras según su dureza y salteá hasta que estén tiernas."], withSeason(pair)));
+    add(build(items, meats[0] + " al horno con vegetales", "Cena", 35, "🍗", "green", ["Colocá " + meats[0] + " y " + veg.slice(0, 2).join(" y ") + " en una fuente.", "Horneá hasta que todo esté cocido; la proteína debe alcanzar una cocción segura.", "Dejá reposar y serví."], withSeason(pair)));
   }
 
-  // Simple single-ingredient options are offered only when no compatible combination exists.
-  if (!out.length) {
-    if (eggs.length) add(recipe(items, "Preparación simple de huevo", "Desayuno", 10, "Muy fácil", "🍳", "yellow", [
-      `Cociná ${eggs[0]} completamente, hervido o revuelto en sartén antiadherente.`,
-      "Serví sin agregar ingredientes ajenos a tu lista."
-    ], withSeasonings([eggs[0]])));
-    else if (fruits.length) add(recipe(items, `Fruta fresca de ${fruits.slice(0, 3).join(" y ")}`, "Merienda", 8, "Muy fácil", "🍎", "peach", [
-      `Lavá y cortá ${fruits.slice(0, 3).join(", ")}.`,
-      "Serví fresca, sin agregar endulzantes que no hayas ingresado."
-    ], fruits.slice(0, 3)));
-    else if (food.length) add(recipe(items, `Preparación sencilla de ${food.slice(0, 3).join(" y ")}`, "Cena", 15, "Fácil", "🍽️", "green", [
-      `Revisá cuáles de estos ingredientes necesitan cocción: ${food.slice(0, 3).join(", ")}.`,
-      "Preparalos por separado con una técnica adecuada para cada uno y servilos en un mismo plato. No mezcles ingredientes si la combinación no resulta apropiada."
-    ], food.slice(0, 3)));
+  if (fruit.length && (dairy.length || sweets.length || nuts.length)) {
+    const d = [...fruit.slice(0, 2), ...dairy.slice(0, 1), ...sweets.slice(0, 1), ...nuts.slice(0, 1)];
+    add(build(items, "Postre de " + d.join(" y "), "Postres", 10, "🍨", "peach", ["Lavá y cortá " + fruit.slice(0, 2).join(" y ") + ".", ...d.filter((x) => !fruit.includes(x)).map((x) => "Prepará " + x + " para acompañar o mezclar."), "Combiná en porciones individuales y serví."], withSeason(d)));
   }
 
-  const priority = (r: GeneratedRecipe) => {
-    const n = normalize(r.name);
-    if (/salteado|tortilla|guiso|ensalada|pan con cobertura|masa a la sarten/.test(n)) return 90;
-    if (/postre|fruta/.test(n)) return 80;
-    return 50;
-  };
+  // Menú: plato, guarnición y postre pueden ser preparaciones independientes.
+  if (fruit.length && (eggs.length || meats.length || legumes.length || starch.length)) {
+    const main = eggs[0] ?? meats[0] ?? legumes[0] ?? starch[0];
+    const side = veg[0] ?? starch.find((x) => x !== main);
+    const dessert = fruit[0];
+    const used = [main, ...(side ? [side] : []), dessert];
+    add(build(items, "Menú completo: principal, acompañamiento y postre", "Almuerzo", 30, "🍽️", "peach",
+      ["Prepará " + main + " con una técnica adecuada: hervido, a la plancha, revuelto o cocido según el alimento.", ...(side ? ["Serví " + side + " como acompañamiento, preparado por separado."] : []), "Terminá con " + dessert + " fresca o cocida como compota."],
+      withSeason(used), [], "Una comida completa sin forzar una mezcla: " + main + " como principal" + (side ? ", " + side + " como acompañamiento" : "") + " y " + dessert + " como postre. Todo sale de tu lista."));
+  }
+
+  // Si solo hay pocos ingredientes, proponer sus usos individuales en lugar de inventar una receta imposible.
+  if (!out.length) for (const x of items.filter((v) => !basic(v)).slice(0, 5)) {
+    add(build(items, "Preparación sencilla de " + x, "Cena", 15, "🍽️", "green", ["Elegí la técnica adecuada para este alimento: servir crudo si es apto, hervir, cocinar al vapor, saltear o llevar al horno según corresponda.", "Condimentá solo con lo que figura en tu lista."], withSeason([x])));
+  }
+
+  // Se conserva variedad de técnicas y tipos; no se prioriza solo el plato principal.
   return out
-    .filter((r) => r.ingredients.every((ingredient) => items.some((item) => normalize(item) === normalize(ingredient))))
-    .sort((a, b) => priority(b) - priority(a) || a.time - b.time)
-    .slice(0, 4)
+    .filter((r) => r.ingredients.length > 0 && r.ingredients.every((x) => items.some((i) => norm(i) === norm(x))))
+    .slice(0, 8)
     .map((r, i) => ({ ...r, id: -(i + 1) }));
 }
