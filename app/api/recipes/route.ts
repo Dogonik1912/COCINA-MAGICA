@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { composeRecipes } from "@/lib/recipe-engine";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -98,6 +99,28 @@ export async function POST(request: Request) {
   const ingredients = [...new Map(raw.map((x: string) => x.trim()).filter(Boolean).map((x) => [normalize(x), x])).values()];
   if (!ingredients.length || ingredients.some((x) => x.length > 80 || /[\u0000-\u001F\u007F]/.test(x))) {
     return NextResponse.json({ error: "Cada ingrediente debe tener hasta 80 caracteres y ser válido." }, { status: 400, headers: noStoreHeaders });
+  }
+
+  // El motor culinario local es la fuente principal: responde sin depender de IA,
+  // credenciales, créditos ni llamadas externas. Cada ingrediente obligatorio sale de la lista.
+  const ruleRecipes = composeRecipes(ingredients);
+  if (ruleRecipes.length) {
+    return NextResponse.json({
+      recipes: ruleRecipes.map((recipe) => ({
+        name: recipe.name,
+        category: recipe.category,
+        time: recipe.time,
+        level: recipe.level,
+        servings: recipe.servings ?? 1,
+        ingredients: recipe.ingredients,
+        amounts: recipe.amounts,
+        optionalIngredients: recipe.extras,
+        description: recipe.description,
+        steps: recipe.steps,
+        emoji: recipe.emoji
+      })),
+      source: "ingredient-engine"
+    }, { headers: noStoreHeaders });
   }
 
   const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
