@@ -172,3 +172,8 @@
 .time-filters{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
 .time-filters>span{font-size:12px;font-weight:700;color:var(--ink);margin-right:4px}
 .substitution-note{display:block;margin:4px 0 2px 18px;color:#52717c;font-size:11px;line-height:1.4}
+
+.food-safety{margin:18px 0;padding:14px;border:1px solid #d8b77a;border-radius:12px;background:#fff8e9;color:#4b3a20}
+.food-safety h3{margin:0 0 7px;font-size:14px;color:#4b3a20}
+.food-safety p{margin:0 0 8px;font-size:12px;line-height:1.5;color:#4b3a20}
+.food-safety a{font-size:12px;font-weight:700;color:#275b72;text-decoration:underline}
