@@ -216,7 +216,7 @@ export default function Home() {
               if (found.length) {
                 setItems((old) => [...old, ...found.map((x) => x.name).filter((name) => !old.some((x) => normalize(x) === normalize(name)))]);
                 setVisionStatus("ready");
-                setVisionMessage("Reconocimiento inicial terminado. Revisá los alimentos detectados: el modelo puede confundir objetos o no ver alimentos tapados.");
+                setVisionMessage("Reconocimiento inicial terminado. La foto se procesa en este dispositivo. Este modelo reconoce una lista limitada de alimentos visibles; no identifica de forma fiable leche, huevos, carnes ni el contenido de envases. Revisá y completá la lista.");
               } else {
                 setVisionStatus("ready");
                 setVisionMessage("No se reconocieron alimentos compatibles con el catálogo visual. Probá otra foto con buena luz y los alimentos separados, o agregalos manualmente.");
