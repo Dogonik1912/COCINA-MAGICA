@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     url.searchParams.set("search_simple", "1");
     url.searchParams.set("action", "process");
     url.searchParams.set("json", "1");
-    url.searchParams.set("page_size", "6");
+    url.searchParams.set("page_size", "24");
     url.searchParams.set("fields", fields);
     url.searchParams.set("tagtype_0", "countries");
     url.searchParams.set("tag_contains_0", "contains");
