@@ -59,6 +59,60 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   const withSeason = (a: string[]) => [...a, ...season.filter((x) => a.includes(x))];
   const optionalGarlic = items.some((x) => match(x, /ajo/)) ? [] : ["ajo (opcional)"];
 
+  // Combinaciones culinarias claras: priorizar formatos que aprovechan el conjunto completo.
+  const flour = starch.find((x) => match(x, /harina/));
+  const tomato = veg.find((x) => match(x, /tomate/));
+  const potato = veg.find((x) => match(x, /papa|patata/));
+  const onion = veg.find((x) => match(x, /cebolla/));
+  const beet = veg.find((x) => match(x, /remolacha/));
+  const cheese = dairy.find((x) => match(x, /queso|mozzarella|muzarella/));
+  const ham = meats.find((x) => match(x, /jamon/));
+  const sardines = meats.find((x) => match(x, /sardina/));
+  const riceItem = starch.find((x) => rice(x));
+
+  if (flour && eggs[0] && tomato && cheese && ham) {
+    const core = [flour, eggs[0], tomato, cheese, ham];
+    add(build(items, "Pizza casera de jamón y queso", "Almuerzo", 35, "🍕", "peach",
+      ["Uní la harina con el huevo hasta formar una masa; si está seca, agregá unas gotas de agua (opcional).", "Estirá fina la masa y precociná la base en horno fuerte durante 7–9 minutos.", "Distribuí tomate picado o triturado, jamón y queso.", "Volvé al horno hasta que la masa esté cocida y el queso fundido."], core, ["agua (solo si hace falta para unir la masa)", "orégano (opcional)"],
+      "Pizza de base fina sin levadura, preparada con los ingredientes ingresados."));
+    add(build(items, "Calzones rellenos de jamón, queso y tomate", "Cena", 40, "🥟", "yellow",
+      ["Uní harina y huevo; agregá unas gotas de agua solo si la masa lo necesita.", "Dividí y estirá discos finos.", "Picá el tomate y mezclalo con jamón y queso.", "Rellená una mitad de cada disco, cerrá como empanada grande y sellá bien.", "Horneá a 200 °C hasta que la masa esté completamente cocida y dorada."], core, ["agua (solo si hace falta para unir la masa)"]));
+    add(build(items, "Tarta casera de jamón, queso y tomate", "Cena", 40, "🥧", "peach",
+      ["Formá una masa uniendo harina con parte del huevo; agregá gotas de agua solo si hace falta.", "Estirá y forrá una fuente pequeña.", "Distribuí tomate, jamón y queso sobre la masa.", "Batí el resto del huevo, volcá sobre el relleno y horneá a 190 °C hasta que la masa esté cocida y el centro firme."], core, ["agua (solo si hace falta para unir la masa)"]));
+    add(build(items, "Empanadas caseras de jamón, queso y tomate", "Almuerzo", 45, "🥟", "yellow",
+      ["Uní harina y huevo hasta formar una masa; ajustá con gotas de agua si hace falta.", "Dejá descansar 10 minutos y estirá discos pequeños.", "Picá el tomate y escurrí el exceso de líquido; mezclá con jamón y queso.", "Rellená, cerrá y sellá los bordes.", "Horneá a 200 °C hasta que la masa esté cocida y dorada."], core, ["agua (solo si hace falta para unir la masa)"]));
+    add(build(items, "Panqueques salados rellenos", "Merienda", 25, "🥞", "peach",
+      ["Batí el huevo con harina y agregá agua de a poco hasta lograr una mezcla fluida.", "Cociná capas finas en sartén antiadherente.", "Rellená con tomate picado, jamón y queso.", "Doblá y calentá hasta que el queso se funda."], core, ["agua para aligerar la mezcla"]));
+  }
+
+  if (riceItem && sardines && beet && eggs[0] && onion) {
+    const core = [riceItem, sardines, beet, eggs[0], onion];
+    add(build(items, "Ensalada completa de arroz, sardinas y remolacha", "Almuerzo", 25, "🥗", "green",
+      ["Cociná el arroz en agua hasta que esté tierno y dejalo enfriar o entibiar.", "Cociná el huevo hasta que esté duro y cortalo en cuartos.", "Cortá la remolacha cocida y la cebolla en trozos pequeños.", "Escurrí las sardinas y separalas en trozos grandes.", "Mezclá el arroz con la remolacha y la cebolla; acomodá encima sardinas y huevo."], core, ["agua para cocinar el arroz", "limón o vinagre (opcional)"]));
+    add(build(items, "Pastel de arroz con sardinas y huevo", "Cena", 35, "🍚", "yellow",
+      ["Cociná el arroz en agua hasta que esté tierno y escurrilo bien.", "Picá la cebolla y la remolacha cocida; desmenuzá las sardinas.", "Mezclá el arroz con sardinas, cebolla y huevo batido.", "Pasá a una fuente y distribuí la remolacha por encima.", "Horneá a 190 °C hasta que el huevo esté completamente cuajado y el pastel se sostenga al cortar."], core, ["agua para cocinar el arroz"]));
+  }
+  if (riceItem && sardines && eggs[0] && onion) {
+    const core = [riceItem, sardines, eggs[0], onion];
+    add(build(items, "Croquetas al horno de arroz y sardinas", "Cena", 35, "🧆", "yellow",
+      ["Cociná el arroz y dejalo enfriar para que quede compacto.", "Desmenuzá las sardinas y picá fina la cebolla.", "Mezclá arroz, sardinas, cebolla y huevo hasta obtener una pasta moldeable.", "Formá croquetas pequeñas y acomodalas en una placa antiadherente.", "Horneá a 200 °C hasta que estén firmes, doradas y bien calientes en el centro."], core, ["agua para cocinar el arroz", "una cucharada de harina o pan rallado (opcional, solo si hace falta unir)"]));
+  }
+  if (potato && eggs[0] && onion && beet) {
+    const core = [potato, eggs[0], onion, beet];
+    add(build(items, "Tortilla de papa y cebolla con remolacha", "Almuerzo", 35, "🍳", "yellow",
+      ["Cociná las papas en agua hasta que estén tiernas pero no se desarmen; escurrilas.", "Ablandá la cebolla en sartén antiadherente o cocinala brevemente en agua.", "Batí el huevo, incorporá papa y cebolla y volcá en sartén antiadherente.", "Cociná a fuego bajo hasta que esté firme; dala vuelta y terminá la cocción.", "Serví con remolacha cocida cortada en cubos o rodajas."], core, ["agua para cocinar las papas"]));
+  }
+  if (potato && eggs[0] && onion && sardines) {
+    const core = [potato, eggs[0], onion, sardines];
+    add(build(items, "Pastel de papas y sardinas", "Cena", 40, "🥘", "peach",
+      ["Cociná las papas en agua hasta que estén tiernas y cortalas en rodajas.", "Picá la cebolla y ablandala; mezclá con las sardinas escurridas.", "Batí el huevo y mezclá una parte con el relleno.", "En una fuente, alterná capas de papa y relleno; terminá con el resto del huevo.", "Horneá a 190 °C hasta que el huevo esté cuajado y el pastel firme."], core, ["agua para cocinar las papas"]));
+  }
+  if (potato && beet && eggs[0] && sardines) {
+    const core = [potato, beet, eggs[0], sardines];
+    add(build(items, "Ensalada de papas, remolacha, huevo y sardinas", "Almuerzo", 25, "🥗", "green",
+      ["Herví las papas hasta que estén tiernas y dejalas enfriar.", "Cociná el huevo hasta que esté duro y cortalo.", "Cortá la remolacha cocida y las papas en cubos.", "Escurrí las sardinas y separalas en trozos.", "Uní todo con cuidado y serví fría o tibia."], core, ["agua para cocinar las papas", "limón o vinagre (opcional)"]));
+  }
+
   // Cada alimento puede generar alternativas de técnica por separado.
   for (const e of eggs.slice(0, 1)) {
     add(build(items, "Huevos revueltos", "Desayuno", 7, "🍳", "yellow", ["Batí " + e + " apenas para unir clara y yema.", "Cociná a fuego bajo en sartén antiadherente, revolviendo suavemente hasta que cuaje.", "Retirá antes de que se seque."], withSeason([e]), dairy.length ? [] : ["un chorrito de leche (opcional)"]));
