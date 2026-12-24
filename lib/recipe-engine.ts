@@ -59,8 +59,9 @@ function recipe(items: string[], name: string, category: string, time: number, l
     if (/plancha/.test(n)) return role === "protein";
     return role !== "unknown";
   });
-  const used = relevant.length ? relevant : items.filter((item) => !["seasoning", "liquid"].includes(classify(item)));
-  return { id: 0, name, category, time, level, ingredients: used, amounts: used.map(() => "A gusto"), extras, missing: [],
+  const supporting = items.filter((item) => classify(item) === "seasoning");
+  const used = [...new Set([...(relevant.length ? relevant : items.filter((item) => !["seasoning", "liquid"].includes(classify(item)))), ...supporting])];
+  return { id: 0, name, category, time, level, ingredients: used, amounts: used.map((item) => classify(item) === "seasoning" ? "A gusto" : "Cantidad necesaria"), extras, missing: [],
     description: `Preparación basada en ${used.length} ingrediente(s) de tu lista. Los demás no hace falta mezclarlos.`,
     steps, emoji, color, photo: recipePhoto(name) };
 }
@@ -190,6 +191,76 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   if (fruits.length && !savory && !dairy.length && !starches.length) {
     add(recipe(items, "Fruta fresca preparada", "Merienda", 8, "Muy fácil", "🍉", "peach",
       ["Lavá cuidadosamente las frutas.", "Pelá, retirales semillas y cortá en porciones.", "Combiná las frutas y serví frescas."]));
+  }
+
+
+  // Técnica clásica: milanesas. El empanado solo se propone si hay carne, huevo y pan rallado.
+  const breadedProtein = proteins.filter((x) => /carne|ternera|vaca|res|pollo|pechuga|cerdo/i.test(normalize(x)));
+  if (breadedProtein.length && proteins.some((x) => /huevo/i.test(normalize(x))) && starches.some((x) => /pan rallado/i.test(normalize(x)))) {
+    add(recipe(items, `Milanesas caseras de ${breadedProtein[0]}`, "Almuerzo", 35, "Intermedio", "🥩", "peach",
+      ["Cortá la carne en bifes parejos. Si son gruesos, aplanalos suavemente entre dos láminas para lograr un espesor uniforme.",
+       "Prepará una estación de empanado: huevo batido con los condimentos de tu lista y pan rallado en otro recipiente.",
+       "Pasá cada bife por huevo y luego por pan rallado, presionando para que el rebozado se adhiera. Para una cubierta más firme, repetí el empanado.",
+       "Cociná en sartén con aceite caliente sin amontonar, o al horno sobre una placa aceitada. El centro debe alcanzar una cocción segura: 71 °C para cortes enteros de res/cerdo y 74 °C para pollo.",
+       "Escurrí sobre rejilla o papel y serví enseguida. Evitá reutilizar el huevo o pan rallado que tocó carne cruda."]));
+  }
+
+  // Tarta salada: masa y relleno se preparan por separado para evitar una base húmeda.
+  if (starches.some((x) => /harina/i.test(normalize(x))) && proteins.some((x) => /huevo/i.test(normalize(x))) && dairy.length && vegetables.length) {
+    add(recipe(items, "Tarta casera de verduras y queso", "Cena", 65, "Intermedio", "🥧", "peach",
+      ["Uní harina, una pizca de sal y aceite si está disponible; agregá agua de a poco hasta formar una masa tierna. Dejá descansar 15 minutos.",
+       "Estirá la masa, forrá una tartera y pinchá la base. Para una base más crocante, precocinala 8 a 10 minutos a 180 °C.",
+       "Cortá las verduras y cocinalas en sartén hasta que pierdan el exceso de humedad. Dejá entibiar.",
+       "Batí los huevos con los lácteos y mezclá con las verduras y el queso. Condimentá con lo disponible.",
+       "Rellená la tarta y horneá a 180 °C durante 30 a 40 minutos, hasta que el centro esté firme. Reposá 10 minutos antes de cortar."]));
+  }
+
+  // Pizza de base casera: no promete levado si no se ingresó levadura.
+  if (starches.some((x) => /harina/i.test(normalize(x))) && vegetables.some((x) => /tomate/i.test(normalize(x))) && dairy.some((x) => /queso|muzarella|mozzarella/i.test(normalize(x)))) {
+    add(recipe(items, "Pizza casera de tomate y queso", "Cena", 50, "Intermedio", "🍕", "peach",
+      ["Mezclá harina con sal y aceite. Agregá agua de a poco hasta formar una masa lisa; si tenés levadura entre tus ingredientes, activala primero y dejá levar hasta duplicar.",
+       "Amasá unos minutos y dejá descansar tapada 15 minutos (sin levadura) o hasta que leve (con levadura).",
+       "Estirá la masa sobre una pizzera aceitada y precociná 5 a 8 minutos en horno fuerte, a 220–240 °C.",
+       "Triturá o cortá el tomate y distribuí una capa fina sobre la base. No agregues demasiado líquido para que no se humedezca.",
+       "Cubri con queso y horneá hasta que la base esté cocida y el queso fundido y ligeramente dorado."]));
+  }
+
+  // Sopas: se priorizan vegetales que admiten cocción húmeda y posterior triturado.
+  if (vegetables.length >= 2 && !proteins.length && !starches.some((x) => /fideos|pasta/i.test(normalize(x)))) {
+    add(recipe(items, "Sopa cremosa de verduras", "Cena", 35, "Fácil", "🥣", "green",
+      ["Lavá y cortá las verduras en trozos parejos. Reservá las de cocción rápida para agregarlas al final.",
+       "Rehogá cebolla, puerro o ajo si están en tu lista; si no, pasá directamente al siguiente paso.",
+       "Agregá las verduras más firmes y cubrí apenas con agua o caldo si lo ingresaste. Cociná a hervor suave hasta que estén tiernas.",
+       "Triturá con mixer o licuadora con cuidado, en tandas y sin llenar el vaso con líquido caliente. Ajustá la textura con el caldo de cocción.",
+       "Volvé a calentar sin hervir fuerte y terminá con lácteos o hierbas de tu lista, si los tenés."]));
+  }
+
+  // Gratinado: requiere vegetal + lácteo/queso; el dorado se hace al final.
+  if (vegetables.length && dairy.some((x) => /queso|crema|leche/i.test(normalize(x)))) {
+    add(recipe(items, "Verduras gratinadas al horno", "Cena", 40, "Fácil", "🧀", "yellow",
+      ["Cortá las verduras en láminas o cubos de tamaño similar. Las más duras (papa, zanahoria) necesitan precocción; hervilas o cocinalas al vapor hasta que estén apenas tiernas.",
+       "Distribuí las verduras en una fuente apta para horno y condimentá con los ingredientes disponibles.",
+       "Agregá una capa moderada de crema, leche espesa o queso. Evitá cubrirlas con demasiado líquido.",
+       "Horneá a 190 °C hasta que las verduras estén completamente tiernas y la superficie dorada. Dejá reposar 5 minutos antes de servir."]));
+  }
+
+  // Postre cocido de fruta, alternativa cuando no hay lácteos.
+  if (fruits.length && sweets.length && !savory) {
+    add(recipe(items, "Compota especiada de frutas", "Postres", 20, "Fácil", "🍎", "peach",
+      ["Lavá, pelá si hace falta y cortá la fruta en trozos regulares. Retirá semillas y carozos.",
+       "Colocá la fruta en una olla con un poco de agua solo si está disponible; agregá canela o endulzante de tu lista.",
+       "Cociná tapado a fuego bajo, revolviendo ocasionalmente, hasta que la fruta esté tierna pero conserve algo de forma.",
+       "Destapá unos minutos si necesitás evaporar líquido. Enfriá y refrigerá antes de servir."]));
+  }
+
+  // Omelette: se diferencia de la tortilla alta; cocción breve y centro jugoso pero seguro.
+  if (proteins.some((x) => /huevo/i.test(normalize(x))) && vegetables.length && !starches.length) {
+    add(recipe(items, "Omelette de verduras y queso", "Desayuno", 15, "Fácil", "🍳", "yellow",
+      ["Cortá finamente las verduras y saltealas hasta que estén tiernas; reservá.",
+       "Batí los huevos con sal y pimienta si están disponibles. Incorporá el queso en el relleno, no todo en la mezcla.",
+       "Volcá el huevo en una sartén antiadherente apenas aceitada a fuego medio-bajo. Mové suavemente los bordes hacia el centro.",
+       "Cuando la base esté cuajada y la parte superior apenas húmeda, agregá el relleno en una mitad y doblá.",
+       "Terminá la cocción hasta que el huevo esté seguro y serví de inmediato."]));
   }
 
   // If every supplied item is recognized but no compatible combination exists, do not fabricate a dish.
