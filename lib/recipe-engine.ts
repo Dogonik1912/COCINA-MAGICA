@@ -34,12 +34,12 @@ const select = (items: string[], role: Role) => items.filter((x) => classify(x) 
 const recipePhoto = (name: string): string | undefined => {
   const n = normalize(name);
   if (/ensalada/.test(n)) return "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85";
+  if (/postre|budin|fruta|manzana|arroz con leche/.test(n)) return "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85";
   if (/fideo|pasta|tallar|espagueti|noqui/.test(n)) return "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85";
   if (/pollo/.test(n)) return "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=85";
   if (/arroz|risotto/.test(n)) return "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85";
   if (/tortilla|huevo|frittata/.test(n)) return "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85";
   if (/guiso|lenteja|legumbre/.test(n)) return "https://itsonly.recipes/images/recipeimages/hearty-lentil-stew.webp";
-  if (/postre|budin|fruta|manzana/.test(n)) return "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85";
   if (/verdura|vegetal/.test(n)) return "https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=900&q=85";
   return undefined;
 };
@@ -193,5 +193,5 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   }
 
   // If every supplied item is recognized but no compatible combination exists, do not fabricate a dish.
-  return out.slice(0, 3).map((r, i) => ({ ...r, id: -(i + 1) }));
+  return out.slice(0, 2).map((r, i) => ({ ...r, id: -(i + 1) }));
 }
