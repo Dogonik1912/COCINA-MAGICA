@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
   const rawBody = body as { ingredients?: unknown; servings?: unknown };
   const requestedServings = rawBody.servings === undefined ? 2 : rawBody.servings;
-  if (!Number.isInteger(requestedServings) || Number(requestedServings) < 1 || Number(requestedServings) > 20) {
+  if (typeof requestedServings !== "number" || !Number.isInteger(requestedServings) || requestedServings < 1 || requestedServings > 20) {
     return NextResponse.json({ error: "Las porciones deben estar entre 1 y 20." }, { status: 400, headers: noStoreHeaders });
   }
   const rawIngredients = rawBody.ingredients;
