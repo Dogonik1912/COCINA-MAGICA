@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       photo: recipe.photo,
     }));
 
-    return NextResponse.json({ recipes, model: "local-rules-v2" });
+    return NextResponse.json({ recipes, model: "culinary-engine-v3" });
   } catch {
     return NextResponse.json({ error: "No pudimos interpretar los ingredientes. Revisá la lista e intentá otra vez." }, { status: 400 });
   }
