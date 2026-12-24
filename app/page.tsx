@@ -215,7 +215,7 @@ export default function Home() {
         if (!cancelled) {
           setGeneratedRecipes(generated);
           setGenerationStatus("idle");
-          setGenerationMessage(generated.length ? "Propuestas creadas por IA a partir de tus ingredientes. Los agregados indicados son opcionales." : "No encontramos una propuesta válida para esta lista.");
+          setGenerationMessage(generated.length ? (payload.source === "ingredient-engine" ? "Preparaciones encontradas por el motor culinario según tus ingredientes. Los agregados indicados son opcionales." : "Propuestas creadas a partir de tus ingredientes. Los agregados indicados son opcionales.") : (payload.message || "No encontramos una propuesta válida para esta lista."));
         }
       } catch (error) {
         if (!cancelled && !controller.signal.aborted) {
