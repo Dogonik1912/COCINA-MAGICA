@@ -28,6 +28,23 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
+  quality:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Type check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+
   codeql:
     name: CodeQL source analysis
     runs-on: ubuntu-latest
