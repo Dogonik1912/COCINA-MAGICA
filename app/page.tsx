@@ -24,6 +24,23 @@ const visionIngredientMap: Record<string, string> = {
   cake: "torta"
 };
 
+const substitutions: Array<{ match: string; options: string[] }> = [
+  { match: "leche", options: ["bebida vegetal sin azúcar", "leche sin lactosa"] },
+  { match: "manteca", options: ["margarina", "aceite neutro (usar menos cantidad)"] },
+  { match: "crema", options: ["yogur natural", "leche espesada, según la preparación"] },
+  { match: "huevo", options: ["gel de lino o chía para algunas masas", "puré de banana en budines dulces"] },
+  { match: "carne", options: ["lentejas cocidas", "soja texturizada hidratada"] },
+  { match: "pollo", options: ["tofu firme", "garbanzos cocidos"] },
+  { match: "arroz", options: ["quinoa", "trigo burgol"] },
+  { match: "pan rallado", options: ["avena fina", "polenta fina"] },
+  { match: "azucar", options: ["miel (ajustar los líquidos)", "azúcar mascabo"] },
+  { match: "queso", options: ["ricota", "tofu firme condimentado"] }
+];
+function substitutesFor(ingredient: string): string[] {
+  const key = normalize(ingredient);
+  return substitutions.find((entry) => key.includes(entry.match) || entry.match.includes(key))?.options ?? [];
+}
+
 function scaleAmount(amount: string, factor: number): string {
   const match = amount.match(/^(\s*)(\d+(?:[.,]\d+)?)(.*)$/);
   if (!match || !Number.isFinite(factor) || factor <= 0) return amount;
@@ -99,6 +116,7 @@ export default function Home() {
   const [items, setItems] = useState<string[]>([]);
   const [category, setCategory] = useState("Todas");
   const [level, setLevel] = useState("Todos");
+  const [maxTime, setMaxTime] = useState("Todos");
   const [onlyAvailable, setOnlyAvailable] = useState(true);
   const [active, setActive] = useState<Recipe | null>(null);
   const [step, setStep] = useState(0);
@@ -180,18 +198,20 @@ export default function Home() {
     }).filter((r) => items.length === 0 || r.matched > 0)
       .filter((r) => category === "Todas" || r.category === category)
       .filter((r) => level === "Todos" || r.level === level || (level === "Alta" && r.level === "Avanzado"))
+      .filter((r) => maxTime === "Todos" || r.time <= Number(maxTime))
       .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
       .filter((r) => !showFavorites || favorites.includes(r.id))
       .sort((a, b) => b.matched - a.matched || a.time - b.time);
     const personal = generatedRecipes
       .filter((r) => category === "Todas" || r.category === category)
       .filter((r) => level === "Todos" || r.level === level)
+      .filter((r) => maxTime === "Todos" || r.time <= Number(maxTime))
       .filter((r) => !showFavorites || favorites.includes(r.id))
       .map((r) => ({ ...r, matched: r.ingredients.length, missing: [] }));
     // With entered ingredients, show only recipes composed from that exact basket.
     // The fixed inspiration catalog is shown only before the user starts entering ingredients.
     return items.length ? personal : catalog;
-  }, [items, category, level, onlyAvailable, generatedRecipes, showFavorites, favorites]);
+  }, [items, category, level, maxTime, onlyAvailable, generatedRecipes, showFavorites, favorites]);
 
   const toggleFavorite = (id: number) => setFavorites((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
   const startRecipe = (r: Recipe) => {
@@ -331,6 +351,7 @@ export default function Home() {
         <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p></div><span className="recipe-count">{results.length} recetas</span></div>
         <div className="filters"><div className="categories">{["Todas", "Desayuno", "Almuerzo", "Merienda", "Cena", "Postres", "Entradas", "Bebidas"].map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "category active" : "category"}>{c}</button>)}</div><label className="available-toggle"><input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)}/><span className="switch"></span>Solo con lo que tengo</label></div>
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}<button className={showFavorites ? "level-chip selected" : "level-chip"} onClick={() => setShowFavorites((value) => !value)} aria-pressed={showFavorites}>♥ Favoritos ({favorites.length})</button></div>
+        <div className="time-filters" aria-label="Filtrar por tiempo máximo"><span>Tiempo máximo:</span>{["Todos", "15", "30", "45", "60"].map((value) => <button type="button" key={value} className={maxTime === value ? "level-chip selected" : "level-chip"} onClick={() => setMaxTime(value)}>{value === "Todos" ? "Cualquiera" : `${value} min`}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
             <div className={`recipe-visual ${r.color}`}>{(r.photo ?? recipePhotos[r.id]) ? <img className="recipe-photo" src={r.photo ?? recipePhotos[r.id]} alt={r.name} loading="lazy" /> : <span className="recipe-photo-fallback" aria-hidden="true">{r.emoji}</span>}<span className="time-tag">◷ {r.time} min</span><button className={favorites.includes(r.id) ? "favorite saved" : "favorite"} aria-label="Guardar favorito" onClick={() => toggleFavorite(r.id)}>{favorites.includes(r.id) ? "♥" : "♡"}</button></div>
@@ -346,7 +367,7 @@ export default function Home() {
 
       {installHelp && <div className="install-help-backdrop" onClick={() => setInstallHelp(false)}><section className="install-help" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setInstallHelp(false)}>×</button><h3>Instalá Cocina Mágica</h3><p>Desde el menú de tu navegador elegí <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla principal”</b>. Si todavía no aparece esa opción, probá nuevamente cuando la página termine de cargar.</p><button className="view-recipe" onClick={() => setInstallHelp(false)}>Entendido</button></section></div>}\n      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><p>Hecho para disfrutar más el momento de cocinar.</p><span>© 2026 COCINA MÁGICA</span></footer>
 
-      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}>{active.emoji}</div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}<span>🍽️ Porciones: {selectedServings}</span></div><div className="serving-controls"><span>Ajustar porciones</span><button type="button" onClick={() => setSelectedServings((value) => Math.max(1, value - 1))} disabled={selectedServings <= 1} aria-label="Reducir porciones">−</button><b>{selectedServings}</b><button type="button" onClick={() => setSelectedServings((value) => Math.min(20, value + 1))} disabled={selectedServings >= 20} aria-label="Aumentar porciones">+</button></div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{scaleAmount(active.amounts?.[idx] ?? "A gusto", selectedServings / (active.servings ?? 2))}</b> {i}</li>)}</ul><button type="button" className="secondary-button" onClick={() => addRecipeToShoppingList(active)}>Agregar ingredientes a la lista de compras</button>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}{active.missing?.length ? <p className="optional-ingredients">Faltantes necesarios: {active.missing.join(", ")}</p> : null}</div><div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
+      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}>{active.emoji}</div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}<span>🍽️ Porciones: {selectedServings}</span></div><div className="serving-controls"><span>Ajustar porciones</span><button type="button" onClick={() => setSelectedServings((value) => Math.max(1, value - 1))} disabled={selectedServings <= 1} aria-label="Reducir porciones">−</button><b>{selectedServings}</b><button type="button" onClick={() => setSelectedServings((value) => Math.min(20, value + 1))} disabled={selectedServings >= 20} aria-label="Aumentar porciones">+</button></div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{scaleAmount(active.amounts?.[idx] ?? "A gusto", selectedServings / (active.servings ?? 2))}</b> {i}{substitutesFor(i).length > 0 ? <small className="substitution-note">Alternativas posibles: {substitutesFor(i).join(", ")}. Pueden cambiar la textura o el sabor según la receta.</small> : null}</li>)}</ul><button type="button" className="secondary-button" onClick={() => addRecipeToShoppingList(active)}>Agregar ingredientes a la lista de compras</button>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}{active.missing?.length ? <p className="optional-ingredients">Faltantes necesarios: {active.missing.join(", ")}</p> : null}</div><div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
     </main>
   );
 }
