@@ -33,10 +33,38 @@ const classify = (value: string): Role => {
 };
 const select = (items: string[], role: Role) => items.filter((x) => classify(x) === role);
 
+const recipePhoto = (name: string): string | undefined => {
+  const n = normalize(name);
+  if (/ensalada/.test(n)) return "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85";
+  if (/fideo|pasta|tallar|espagueti|noqui/.test(n)) return "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=900&q=85";
+  if (/pollo/.test(n)) return "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=85";
+  if (/arroz|risotto/.test(n)) return "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=85";
+  if (/tortilla|huevo|frittata/.test(n)) return "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=85";
+  if (/guiso|lenteja|legumbre/.test(n)) return "https://itsonly.recipes/images/recipeimages/hearty-lentil-stew.webp";
+  if (/postre|budin|fruta|manzana/.test(n)) return "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=900&q=85";
+  if (/verdura|vegetal/.test(n)) return "https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=900&q=85";
+  return undefined;
+};
+
 function recipe(items: string[], name: string, category: string, time: number, level: string, emoji: string, color: string, steps: string[], extras: string[] = []): GeneratedRecipe {
-  return { id: 0, name, category, time, level, ingredients: items, amounts: items.map(() => "A gusto"), extras, missing: [],
-    description: `Receta creada a partir de tus ${items.length} ingredientes. No necesita ingredientes obligatorios adicionales.`,
-    steps, emoji, color };
+  const n = normalize(name);
+  const relevant = items.filter((item) => {
+    const role = classify(item);
+    if (role === "seasoning" || role === "liquid") return false;
+    if (/ensalada/.test(n)) return ["protein", "vegetable", "fruit"].includes(role);
+    if (/fideo|pasta|tallar|espagueti|arroz|risotto|salteado/.test(n)) return ["protein", "vegetable", "starch", "legume", "dairy"].includes(role);
+    if (/guiso|legumbre|lenteja/.test(n)) return ["protein", "vegetable", "starch", "legume"].includes(role);
+    if (/tortilla|huevo|frittata/.test(n)) return role === "protein" && /huevo/i.test(normalize(item)) || ["vegetable", "dairy"].includes(role);
+    if (/desayuno/.test(n)) return ["protein", "starch", "dairy", "fruit", "sweet"].includes(role);
+    if (/postre|budin|fruta|manzana|batido|jugo|bebida/.test(n)) return ["fruit", "dairy", "sweet", "nut", "starch", "liquid"].includes(role);
+    if (/verdura|vegetal/.test(n)) return role === "vegetable";
+    if (/plancha/.test(n)) return role === "protein";
+    return role !== "unknown";
+  });
+  const used = relevant.length ? relevant : items.filter((item) => !["seasoning", "liquid"].includes(classify(item)));
+  return { id: 0, name, category, time, level, ingredients: used, amounts: used.map(() => "A gusto"), extras, missing: [],
+    description: `Preparación basada en ${used.length} ingrediente(s) de tu lista. Los demás no hace falta mezclarlos.`,
+    steps, emoji, color, photo: recipePhoto(name) };
 }
 
 /**
