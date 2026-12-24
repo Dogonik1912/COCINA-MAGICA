@@ -99,7 +99,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const recipes = composeRecipes(ingredients).slice(0, 2).map((recipe) => ({
+    const recipes = composeRecipes(ingredients).slice(0, 6).map((recipe) => ({
       name: recipe.name,
       category: recipe.category,
       time: recipe.time,
