@@ -115,23 +115,6 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
         "Cociná a fuego bajo en sartén antiadherente hasta que el centro esté completamente firme. Dala vuelta con cuidado si hace falta."
       ], used));
     }
-    if (starches.some(isBread)) {
-      const bread = starches.find(isBread)!;
-      const fillings = [...vegetables.slice(0, 1), ...dairy.slice(0, 1), ...sauces.slice(0, 1), ...otherProteins.slice(0, 1)];
-      const used = withSeasonings([bread, eggs[0], ...fillings]);
-      add(recipe(items, `Preparación de pan y huevo con ${fillings.map((x) => x.toLowerCase()).join(" y ")}`, "Merienda", 15, "Fácil", "🍞", "peach", [
-        `Prepará ${bread} en rebanadas o porciones.`,
-        `Cociná ${eggs[0]} completamente, en la forma que prefieras.`,
-        ...fillings.map((x) => `Prepará ${x} para usarlo como relleno o cobertura.`),
-        "Armá porciones individuales combinando los ingredientes preparados. Serví enseguida."
-      ], used));
-    }
-    if (eggs.length === 1 && !vegetables.length && !starches.length && !dairy.length && !otherProteins.length) {
-      add(recipe(items, "Huevos cocidos o revueltos", "Desayuno", 10, "Muy fácil", "🍳", "yellow", [
-        `Cociná ${eggs[0]} completamente: hervido o revuelto en sartén antiadherente.`,
-        "Serví con los condimentos que hayas ingresado, si corresponde."
-      ], withSeasonings([eggs[0]])));
-    }
   }
 
   // Potato, legumes and protein pairings.
