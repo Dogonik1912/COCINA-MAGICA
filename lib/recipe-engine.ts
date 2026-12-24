@@ -49,6 +49,13 @@ function recipe(items: string[], name: string, category: string, time: number, l
   const relevant = items.filter((item) => {
     const role = classify(item);
     if (role === "seasoning" || role === "liquid") return false;
+    if (category === "Desayuno") return ["protein", "starch", "dairy", "fruit", "sweet", "nut"].includes(role);
+    if (category === "Postres") return ["fruit", "dairy", "sweet", "nut", "starch", "protein"].includes(role);
+    if (/papillote/.test(n)) return ["protein", "vegetable"].includes(role);
+    if (/buñuelos/.test(n)) return ["vegetable", "protein", "starch"].includes(role);
+    if (/medallones/.test(n)) return ["legume", "protein", "starch", "vegetable"].includes(role);
+    if (/morrones rellenos/.test(n)) return ["vegetable", "starch", "protein", "legume"].includes(role);
+    if (/tostadas/.test(n)) return ["starch", "vegetable", "dairy", "protein"].includes(role);
     if (/ensalada/.test(n)) return ["protein", "vegetable", "fruit"].includes(role);
     if (/fideo|pasta|tallar|espagueti|arroz|risotto|salteado/.test(n)) return ["protein", "vegetable", "starch", "legume", "dairy"].includes(role);
     if (/guiso|legumbre|lenteja/.test(n)) return ["protein", "vegetable", "starch", "legume"].includes(role);
