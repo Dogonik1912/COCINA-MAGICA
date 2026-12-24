@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { composeRecipes } from "../lib/recipe-engine";
 import ProductRecognition from "../components/product-recognition";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -118,7 +117,70 @@ export default function Home() {
     setEntry("");
   };
 
-  const generatedRecipes = useMemo((): Recipe[] => composeRecipes(items), [items]);
+  const [generatedRecipes, setGeneratedRecipes] = useState<Recipe[]>([]);
+  const [generationStatus, setGenerationStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [generationMessage, setGenerationMessage] = useState("");
+
+  useEffect(() => {
+    if (!items.length) {
+      setGeneratedRecipes([]);
+      setGenerationStatus("idle");
+      setGenerationMessage("");
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    setGenerationStatus("loading");
+    setGenerationMessage("La IA está imaginando preparaciones nuevas con tus ingredientes...");
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch("/api/recipes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ingredients: items }),
+          signal: controller.signal,
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "No se pudieron generar las recetas.");
+        const generated = (payload.recipes || []).map((recipe: {
+          name: string; category: string; time: number; level: string; servings: number;
+          ingredients: string[]; amounts: string[]; optionalIngredients?: string[];
+          description: string; steps: string[]; emoji?: string;
+        }, index: number) => ({
+          id: -(index + 1),
+          name: recipe.name,
+          category: recipe.category,
+          time: recipe.time,
+          level: recipe.level,
+          servings: recipe.servings,
+          ingredients: recipe.ingredients,
+          amounts: recipe.amounts,
+          extras: recipe.optionalIngredients || [],
+          missing: [],
+          description: recipe.description,
+          steps: recipe.steps,
+          emoji: recipe.emoji || "🍽️",
+          color: ["peach", "green", "yellow"][index % 3],
+        }));
+        if (!cancelled) {
+          setGeneratedRecipes(generated);
+          setGenerationStatus("idle");
+          setGenerationMessage(generated.length ? "Propuestas creadas por IA a partir de tus ingredientes. Los agregados indicados son opcionales." : "No encontramos una propuesta válida para esta lista.");
+        }
+      } catch (error) {
+        if (!cancelled && !controller.signal.aborted) {
+          setGeneratedRecipes([]);
+          setGenerationStatus("error");
+          setGenerationMessage(error instanceof Error ? error.message : "No se pudieron generar las recetas.");
+        }
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [items]);
 
 
 
@@ -250,7 +312,7 @@ export default function Home() {
       </section>
 
       <section className="recipes-section" id="recipes">
-        <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p></div><span className="recipe-count">{results.length} recetas</span></div>
+        <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p>{generationMessage && <p className={generationStatus === "error" ? "vision-status error" : "vision-status"}>{generationMessage}</p>}</div><span className="recipe-count">{results.length} recetas</span></div>
         <div className="filters"><div className="categories">{["Todas", "Desayuno", "Almuerzo", "Merienda", "Cena", "Postres", "Entradas", "Bebidas"].map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "category active" : "category"}>{c}</button>)}</div><label className="available-toggle"><input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)}/><span className="switch"></span>Solo con lo que tengo</label></div>
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
@@ -259,7 +321,7 @@ export default function Home() {
             <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
-        {results.length === 0 && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Todavía no hay una combinación culinaria coherente para todos esos ingredientes. Probá revisar la lista o sumar un ingrediente que los una.</p></div>}
+        {results.length === 0 && generationStatus !== "loading" && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Todavía no hay una combinación culinaria coherente para todos esos ingredientes. Probá revisar la lista o sumar un ingrediente que los una.</p></div>}
       </section>
 
       {installHelp && <div className="install-help-backdrop" onClick={() => setInstallHelp(false)}><section className="install-help" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setInstallHelp(false)}>×</button><h3>Instalá Cocina Mágica</h3><p>Desde el menú de tu navegador elegí <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla principal”</b>. Si todavía no aparece esa opción, probá nuevamente cuando la página termine de cargar.</p><button className="view-recipe" onClick={() => setInstallHelp(false)}>Entendido</button></section></div>}\n      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><p>Hecho para disfrutar más el momento de cocinar.</p><span>© 2026 COCINA MÁGICA</span></footer>
