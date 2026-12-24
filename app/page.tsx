@@ -125,10 +125,10 @@ export default function Home() {
       "porotos", "lentejas", "garbanzos", "arvejas", "hongo", "hongos", "champiñones",
       "pan", "tostadas", "tapa de empanada", "tapas de empanadas", "masa"
     ];
-    const clean = (text: string) => text.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
-    const raw = value.replace(/[•]/g, ",").replace(/\\b(?:una?|unos|unas|medio|media|½|1|2|3)\\s+(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\\s+de\\s+/gi, "")
-      .replace(/\\b(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\\s+de\\s+/gi, "")
-      .replace(/\\s+y\\s+/gi, ",");
+    const clean = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const raw = value.replace(/[•]/g, ",").replace(/\b(?:una?|unos|unas|medio|media|½|1|2|3)\s+(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\s+de\s+/gi, "")
+      .replace(/\b(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\s+de\s+/gi, "")
+      .replace(/\s+y\s+/gi, ",");
     const incoming: string[] = [];
     for (const segment of raw.split(/[,;\\n]+/).map((part) => part.trim()).filter(Boolean)) {
       const words = segment.split(/\\s+/);
