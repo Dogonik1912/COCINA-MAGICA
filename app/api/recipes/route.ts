@@ -1,117 +1,147 @@
 import { NextResponse } from "next/server";
-import { composeRecipes } from "../../../lib/recipe-engine";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
-const MAX_BODY_BYTES = 8 * 1024;
+const MODEL = "alibaba/qwen3.5-flash";
 const noStoreHeaders = { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
+const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 
-class RequestBodyError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
-  }
-}
+const systemPrompt = [
+  "Sos el cerebro culinario creativo de COCINA MÁGICA. No busques recetas de un catálogo ni apliques combinaciones prefijadas: razoná como un cocinero inventivo que conoce ingredientes, texturas, sabores, técnicas, temperaturas y transformaciones.",
+  "OBJETIVO: con la lista real de ingredientes, imaginá entre 4 y 8 preparaciones diferentes y realizables. Explorá libremente platos principales, entradas, bocados, salsas, untables, sándwiches, tostados, canapés, ensaladas, sopas, guarniciones, masas, croquetas, postres, bebidas y otras ideas. Estos son ejemplos de amplitud, no una lista cerrada.",
+  "REGLA ABSOLUTA: el campo ingredients contiene exclusivamente nombres copiados literalmente de la lista disponible. Ningún ingrediente ausente puede ser requisito. Todo agregado ausente solo puede figurar en optionalIngredients, claramente opcional. No presupongas sal, aceite, agua, harina, manteca, especias, leche, ajo ni ningún básico si no fue ingresado. Si una técnica los requiere y no están, elegí otra técnica o mencioná el agregado como opcional. No escondas ingredientes faltantes dentro de los pasos.",
+  "CREATIVIDAD: no fuerces combinaciones convencionales; explorá posibilidades originales si son comestibles, coherentes en textura y técnicamente realizables. Repartí ideas entre los ingredientes para que ninguno monopolice las sugerencias. Variá técnicas: crudo cuando sea seguro, cocción suave, hervor, vapor, horno, plancha, sartén seca, salteado, asado, triturado, emulsionado u otras apropiadas. No repitas la misma idea con nombres diferentes. Podés proponer menús con principal, acompañamiento y postre separados. No recomiendes compras. Si hay pocos ingredientes, proponé usos individuales y transformaciones posibles.",
+  "SEGURIDAD: indicá cocción completa de carnes, pescados, huevos y legumbres cuando corresponda; higiene y conservación adecuadas. Respondé en español rioplatense claro.",
+  "FORMATO: devolvé exclusivamente el JSON solicitado. ingredients y amounts deben tener igual cantidad y corresponderse en orden. category breve; time en minutos; level uno de Muy fácil, Fácil, Intermedio o Avanzado; servings normalmente 1 o 2. optionalIngredients solo mejoras no necesarias. steps concretos."
+].join("\n");
 
-async function readJsonLimited(request: Request): Promise<unknown> {
-  const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-  if (contentType !== "application/json") {
-    throw new RequestBodyError("El contenido debe enviarse como JSON.", 415);
-  }
-
-  const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > MAX_BODY_BYTES) {
-    throw new RequestBodyError("La solicitud supera el tamaño permitido.", 413);
-  }
-
-  if (!request.body) {
-    throw new RequestBodyError("La solicitud está vacía.", 400);
-  }
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_BODY_BYTES) {
-        await reader.cancel();
-        throw new RequestBodyError("La solicitud supera el tamaño permitido.", 413);
+const recipeSchema = {
+  type: "object", additionalProperties: false,
+  properties: {
+    recipes: {
+      type: "array", minItems: 4, maxItems: 8,
+      items: {
+        type: "object", additionalProperties: false,
+        properties: {
+          name: { type: "string" }, category: { type: "string" }, time: { type: "integer" },
+          level: { type: "string" }, servings: { type: "integer" },
+          ingredients: { type: "array", items: { type: "string" } },
+          amounts: { type: "array", items: { type: "string" } },
+          optionalIngredients: { type: "array", items: { type: "string" } },
+          description: { type: "string" },
+          steps: { type: "array", minItems: 3, maxItems: 7, items: { type: "string" } },
+          emoji: { type: "string" }
+        },
+        required: ["name", "category", "time", "level", "servings", "ingredients", "amounts", "optionalIngredients", "description", "steps", "emoji"]
       }
-      chunks.push(value);
     }
-  } finally {
-    reader.releaseLock();
-  }
+  },
+  required: ["recipes"]
+};
 
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
+function validateRecipes(raw: unknown, available: string[]) {
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { recipes?: unknown }).recipes)) return [];
+  const basket = new Map(available.map((item) => [normalize(item), item]));
+  const seen = new Set<string>();
+  const valid: Array<Record<string, unknown>> = [];
+  for (const candidate of (raw as { recipes: unknown[] }).recipes) {
+    if (!candidate || typeof candidate !== "object") continue;
+    const r = candidate as Record<string, unknown>;
+    if (typeof r.name !== "string" || typeof r.description !== "string" || !Array.isArray(r.ingredients) || !Array.isArray(r.amounts) || !Array.isArray(r.steps)) continue;
+    const requested = r.ingredients.filter((x): x is string => typeof x === "string");
+    const used = [...new Set(requested.map((x) => basket.get(normalize(x))).filter((x): x is string => Boolean(x)))];
+    if (!used.length || used.length !== requested.length || used.length !== r.ingredients.length || r.amounts.length !== r.ingredients.length) continue;
+    const key = normalize(r.name);
+    if (seen.has(key)) continue;
+    const steps = r.steps.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 7);
+    if (steps.length < 3) continue;
+    const optional = Array.isArray(r.optionalIngredients)
+      ? [...new Set(r.optionalIngredients.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean))]
+          .filter((x) => !basket.has(normalize(x))).map((x) => x.replace(/\s*\(opcional\)\s*/i, "").trim() + " (opcional)")
+      : [];
+    seen.add(key);
+    valid.push({
+      name: r.name.trim().slice(0, 90),
+      category: typeof r.category === "string" ? r.category.trim().slice(0, 30) : "Otras ideas",
+      time: Number.isFinite(r.time) ? Math.max(1, Math.min(240, Math.round(Number(r.time)))) : 20,
+      level: ["Muy fácil", "Fácil", "Intermedio", "Avanzado"].includes(String(r.level)) ? String(r.level) : "Fácil",
+      servings: Number.isFinite(r.servings) ? Math.max(1, Math.min(8, Math.round(Number(r.servings)))) : 1,
+      ingredients: used,
+      amounts: used.map((_, i) => typeof r.amounts[i] === "string" ? (r.amounts[i] as string).slice(0, 50) : "A gusto"),
+      optionalIngredients: optional.slice(0, 5),
+      description: r.description.trim().slice(0, 300),
+      steps: steps.map((x) => x.trim().slice(0, 500)),
+      emoji: typeof r.emoji === "string" ? r.emoji.slice(0, 8) : "🍽️"
+    });
   }
-
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new RequestBodyError("El JSON recibido no es válido.", 400);
-  }
+  return valid.slice(0, 8);
 }
 
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await readJsonLimited(request);
-  } catch (error) {
-    const status = error instanceof RequestBodyError ? error.status : 400;
-    const message = error instanceof RequestBodyError ? error.message : "No se pudo leer la solicitud.";
-    return NextResponse.json({ error: message }, { status, headers: noStoreHeaders });
+    const bytes = new Uint8Array(await request.arrayBuffer());
+    if (bytes.byteLength > 8192) return NextResponse.json({ error: "La solicitud supera el tamaño permitido." }, { status: 413, headers: noStoreHeaders });
+    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return NextResponse.json({ error: "La solicitud no contiene JSON válido." }, { status: 400, headers: noStoreHeaders });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "La solicitud no tiene el formato esperado." }, { status: 400, headers: noStoreHeaders });
+  const raw = (body as { ingredients?: unknown }).ingredients;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 20 || raw.some((x) => typeof x !== "string")) {
+    return NextResponse.json({ error: "Ingresá entre 1 y 20 ingredientes válidos." }, { status: 400, headers: noStoreHeaders });
+  }
+  const ingredients = [...new Map(raw.map((x: string) => x.trim()).filter(Boolean).map((x) => [normalize(x), x])).values()];
+  if (!ingredients.length || ingredients.some((x) => x.length > 80 || /[\u0000-\u001F\u007F]/.test(x))) {
+    return NextResponse.json({ error: "Cada ingrediente debe tener hasta 80 caracteres y ser válido." }, { status: 400, headers: noStoreHeaders });
   }
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json({ error: "La solicitud no tiene el formato esperado." }, { status: 400, headers: noStoreHeaders });
-  }
-
-  const rawIngredients = (body as { ingredients?: unknown }).ingredients;
-  if (!Array.isArray(rawIngredients) || rawIngredients.length === 0) {
-    return NextResponse.json({ error: "Agregá al menos un ingrediente para crear tus recetas." }, { status: 400, headers: noStoreHeaders });
-  }
-  if (rawIngredients.length > 20 || rawIngredients.some((item) => typeof item !== "string")) {
-    return NextResponse.json({ error: "Ingresá hasta 20 ingredientes válidos." }, { status: 400, headers: noStoreHeaders });
-  }
-
-  const ingredients = rawIngredients
-    .map((item: string) => item.trim())
-    .filter(Boolean);
-
-  if (!ingredients.length) {
-    return NextResponse.json({ error: "Agregá al menos un ingrediente para crear tus recetas." }, { status: 400, headers: noStoreHeaders });
-  }
-  if (ingredients.some((item) => item.length > 80 || /[\u0000-\u001F\u007F]/.test(item))) {
-    return NextResponse.json({ error: "Cada ingrediente debe tener hasta 80 caracteres y no contener caracteres de control." }, { status: 400, headers: noStoreHeaders });
-  }
+  const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  if (!token) return NextResponse.json({ error: "La conexión de IA todavía no está habilitada en producción." }, { status: 503, headers: noStoreHeaders });
 
   try {
-    const recipes = composeRecipes(ingredients).slice(0, 2).map((recipe) => ({
-      name: recipe.name,
-      category: recipe.category,
-      time: recipe.time,
-      level: recipe.level,
-      servings: 2,
-      availableIngredientsUsed: recipe.ingredients,
-      optionalIngredients: recipe.extras,
-      missingIngredients: recipe.missing,
-      description: recipe.description,
-      steps: recipe.steps,
-      emoji: recipe.emoji,
-      color: recipe.color,
-      photo: recipe.photo,
-    }));
+    // No generamos si los créditos ya se agotaron: nunca compramos ni recargamos créditos desde el código.
+    const creditResponse = await fetch("https://ai-gateway.vercel.sh/v1/credits", {
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, cache: "no-store"
+    });
+    if (!creditResponse.ok) return NextResponse.json({ error: "No pudimos comprobar los créditos gratuitos. No se realizó ninguna generación." }, { status: 503, headers: noStoreHeaders });
+    const credits = await creditResponse.json() as { balance?: string | number; total_used?: string | number };
+    const balance = Number(credits.balance ?? 0);
+    const totalUsed = Number(credits.total_used ?? 0);
+    const firstRequest = balance <= 0 && totalUsed === 0;
+    if (balance <= 0 && !firstRequest) return NextResponse.json({ error: "Los créditos gratuitos de IA están agotados. No se realizó ninguna generación ni se compraron créditos." }, { status: 402, headers: noStoreHeaders });
 
-    return NextResponse.json({ recipes, model: "culinary-engine-v4" }, { headers: noStoreHeaders });
-  } catch {
-    return NextResponse.json({ error: "No pudimos generar las recetas en este momento." }, { status: 500, headers: noStoreHeaders });
+    const completion = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL, temperature: 0.95, max_tokens: 2600, stream: false,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: "Ingredientes disponibles (copiá estos nombres literalmente en ingredients): " + ingredients.map((x) => JSON.stringify(x)).join(", ") + ". Generá entre 6 y 8 propuestas diferentes, creativas y autónomas. No uses ingredientes ausentes como requisitos." }
+        ],
+        response_format: { type: "json_schema", json_schema: { name: "cocina_magica_recipes", strict: true, schema: recipeSchema } }
+      }),
+      signal: AbortSignal.timeout(25000), cache: "no-store"
+    });
+
+    if (!completion.ok) {
+      const failure = await completion.json().catch(() => ({})) as { error?: { type?: string } };
+      if (completion.status === 402 || completion.status === 403) return NextResponse.json({ error: "Vercel no habilitó esta solicitud con el nivel gratuito disponible. No se compraron créditos ni se activó ningún cargo." }, { status: 402, headers: noStoreHeaders });
+      if (completion.status === 429) return NextResponse.json({ error: "La IA alcanzó temporalmente el límite gratuito. Esperá un momento y volvé a intentar." }, { status: 429, headers: noStoreHeaders });
+      console.error("AI Gateway recipe request failed", completion.status, failure.error?.type || "unknown");
+      return NextResponse.json({ error: "La IA no pudo generar recetas en este momento. No se compraron créditos." }, { status: 502, headers: noStoreHeaders });
+    }
+
+    const payload = await completion.json() as { id?: string; choices?: Array<{ message?: { content?: string | null } }> };
+    const content = payload.choices?.[0]?.message?.content;
+    if (!content) throw new Error("La respuesta de IA llegó vacía.");
+    const recipes = validateRecipes(JSON.parse(content), ingredients);
+    if (!recipes.length) return NextResponse.json({ error: "La IA no pudo crear propuestas que cumplan estrictamente con tus ingredientes." }, { status: 422, headers: noStoreHeaders });
+    return NextResponse.json({ recipes, model: MODEL, generationId: payload.id ?? null }, { headers: noStoreHeaders });
+  } catch (error) {
+    console.error("Recipe generation failed", error instanceof Error ? error.message : "unknown");
+    return NextResponse.json({ error: "No pudimos conectar con el motor creativo. Tus ingredientes siguen guardados; intentá nuevamente." }, { status: 502, headers: noStoreHeaders });
   }
 }
