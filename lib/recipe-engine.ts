@@ -129,7 +129,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
 
   // Menú: plato, guarnición y postre pueden ser preparaciones independientes.
   if (fruit.length && (eggs.length || meats.length || legumes.length || starch.length)) {
-    const main = eggs[0] ?? meats[0] ?? legumes[0] ?? starch[0];
+    const main = (eggs[0] ?? meats[0] ?? legumes[0] ?? starch[0])!;
     const side = veg[0] ?? starch.find((x) => x !== main);
     const dessert = fruit[0];
     const used = [main, ...(side ? [side] : []), dessert];
