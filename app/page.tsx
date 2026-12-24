@@ -107,6 +107,8 @@ export default function Home() {
   const [showFavorites, setShowFavorites] = useState(false);
   const [shoppingList, setShoppingList] = useState<string[]>([]);
   const [shoppingReady, setShoppingReady] = useState(false);
+  const [history, setHistory] = useState<Recipe[]>([]);
+  const [historyReady, setHistoryReady] = useState(false);
   const [selectedServings, setSelectedServings] = useState(2);
   const [photoName, setPhotoName] = useState("");
   const [photoPreview, setPhotoPreview] = useState("");
@@ -129,8 +131,13 @@ export default function Home() {
       const saved = JSON.parse(localStorage.getItem("cocina-magica:shopping-list") || "[]");
       if (Array.isArray(saved)) setShoppingList(saved.filter((value): value is string => typeof value === "string"));
     } catch { /* Ignore damaged local preferences. */ }
+    try {
+      const saved = JSON.parse(localStorage.getItem("cocina-magica:history") || "[]");
+      if (Array.isArray(saved)) setHistory(saved.slice(0, 10));
+    } catch { /* Ignore damaged local preferences. */ }
     setFavoritesReady(true);
     setShoppingReady(true);
+    setHistoryReady(true);
     return () => { if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current); };
   }, []);
   useEffect(() => {
@@ -139,6 +146,15 @@ export default function Home() {
   useEffect(() => {
     if (shoppingReady) localStorage.setItem("cocina-magica:shopping-list", JSON.stringify(shoppingList));
   }, [shoppingList, shoppingReady]);
+  useEffect(() => {
+    if (historyReady) localStorage.setItem("cocina-magica:history", JSON.stringify(history));
+  }, [history, historyReady]);
+  useEffect(() => {
+    if (!active) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setActive(null); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [active]);
 
   const addIngredient = (value: string) => {
     const incoming = value.split(/[,;\n]+/).map((part) => part.trim().replace(/^[•-]+|[,;]+$/g, "").trim()).filter(Boolean);
@@ -178,14 +194,20 @@ export default function Home() {
   }, [items, category, level, onlyAvailable, generatedRecipes, showFavorites, favorites]);
 
   const toggleFavorite = (id: number) => setFavorites((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
-  const startRecipe = (r: Recipe) => { setActive(r); setStep(0); setSelectedServings(r.servings ?? 2); };
+  const startRecipe = (r: Recipe) => {
+    setActive(r);
+    setStep(0);
+    setSelectedServings(r.servings ?? 2);
+    setHistory((old) => [r, ...old.filter((saved) => saved.id !== r.id)].slice(0, 10));
+  };
   const addRecipeToShoppingList = (r: Recipe) => {
     const additions = [...r.ingredients, ...(r.extras ?? [])];
     setShoppingList((old) => [...old, ...additions.filter((item) => !old.some((saved) => normalize(saved) === normalize(item)))]);
   };
   const share = (r: Recipe) => {
-    const text = [`🍽️ ${r.name}`, `Tiempo: ${r.time} minutos · Porciones: ${selectedServings}`, "", "Ingredientes:",
-      ...r.ingredients.map((item, index) => `• ${scaleAmount(r.amounts?.[index] ?? "A gusto", selectedServings / (r.servings ?? 2))} ${item}`),
+    const portions = active?.id === r.id ? selectedServings : (r.servings ?? 2);
+    const text = [`🍽️ ${r.name}`, `Tiempo: ${r.time} minutos · Porciones: ${portions}`, "", "Ingredientes:",
+      ...r.ingredients.map((item, index) => `• ${scaleAmount(r.amounts?.[index] ?? "A gusto", portions / (r.servings ?? 2))} ${item}`),
       ...(r.extras?.length ? [`Opcionales: ${r.extras.join(", ")}`] : []), "", "Preparación:",
       ...r.steps.map((instruction, index) => `${index + 1}. ${instruction}`), "", "Compartido desde Cocina Mágica."].join("\\n");
     const url = `${window.location.origin}/#recipes`;
@@ -238,7 +260,7 @@ export default function Home() {
           <div className="entry-row"><input id="ingredient" value={entry} onChange={(e) => setEntry(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addIngredient(entry); }} placeholder="Ej.: papa, huevo, tomate..." /><button className="add-button" onClick={() => addIngredient(entry)}>+ Agregar</button></div>
           <div className="suggestion-row"><span>Ideas:</span>{suggestions.slice(0, 8).map((s) => <button key={s} className="suggestion" onClick={() => addIngredient(s)}>{s}</button>)}</div>
           <div className="divider-label"><span></span>O TAMBIÉN<span></span></div>
-          <button className="photo-button" onClick={() => fileRef.current?.click()}><span className="photo-icon">▧</span><span><b>Fotografiar ingredientes</b><small>Elegí una foto de tu galería</small></span><span className="photo-arrow">↗</span></button>
+          <button className="photo-button" aria-label="Fotografiar ingredientes de la heladera" onClick={() => fileRef.current?.click()}><span className="photo-icon">▧</span><span><b>Fotografiar ingredientes</b><small>Elegí una foto de tu galería</small></span><span className="photo-arrow">↗</span></button>
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="visually-hidden" onChange={async (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
@@ -298,7 +320,7 @@ export default function Home() {
           {photoName && <p className="photo-note">Foto analizada: <b>{photoName}</b></p>}
           {visionStatus === "loading" && <p className="vision-status">◌ {visionMessage}</p>}
           {visionStatus !== "loading" && visionMessage && <p className={`vision-status ${visionStatus}`}>{visionMessage}</p>}
-          {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <span key={item.name}>{item.name} · {Math.round(item.score * 100)}%</span>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
+          {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <button type="button" key={item.name} onClick={() => { setDetectedItems((old) => old.filter((candidate) => candidate.name !== item.name)); setItems((old) => old.filter((value) => normalize(value) !== normalize(item.name))); }} aria-label={`Quitar ${item.name} de los alimentos reconocidos`}>{item.name} · {Math.round(item.score * 100)}% ×</button>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
           <ProductRecognition onAdd={addIngredient} />
           {items.length > 0 && <div className="ingredient-list"><div className="chips-title">TUS INGREDIENTES <span>{items.length}</span></div><div className="chips">{items.map((item) => <button key={item} className="chip" onClick={() => setItems((old) => old.filter((x) => x !== item))}>{item} <b>×</b></button>)}</div><button className="clear-button" onClick={() => setItems([])}>Limpiar lista</button></div>}
           <button className="search-button" onClick={() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" })}>✦ &nbsp; ¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?</button>
@@ -317,6 +339,8 @@ export default function Home() {
         </div>
         {results.length === 0 && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Todavía no hay una combinación culinaria coherente para todos esos ingredientes. Probá revisar la lista o sumar un ingrediente que los una.</p></div>}
       </section>
+
+      {history.length > 0 && <section className="history-section" aria-label="Historial de recetas"><div className="section-heading"><div><span className="eyebrow">TU ACTIVIDAD</span><h2>Recetas recientes</h2><p>Volvé a abrir las últimas diez recetas que consultaste.</p></div><button className="clear-button" onClick={() => setHistory([])}>Borrar historial</button></div><div className="history-list">{history.map((recipe) => <button type="button" key={recipe.id} onClick={() => startRecipe(recipe)}>{recipe.emoji} {recipe.name}<span>{recipe.time} min</span></button>)}</div></section>}
 
       {shoppingList.length > 0 && <section className="shopping-section" aria-label="Lista de compras"><div className="section-heading"><div><span className="eyebrow">TU LISTA</span><h2>Lista de compras</h2><p>{shoppingList.length} ingrediente(s) guardado(s) en este dispositivo</p></div><button className="clear-button" onClick={() => setShoppingList([])}>Vaciar lista</button></div><ul>{shoppingList.map((item) => <li key={item}><span>{item}</span><button type="button" aria-label={`Quitar ${item}`} onClick={() => setShoppingList((old) => old.filter((value) => value !== item))}>×</button></li>)}</ul></section>}
 
