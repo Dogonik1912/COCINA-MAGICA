@@ -74,7 +74,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "La solicitud no tiene el formato esperado." }, { status: 400, headers: noStoreHeaders });
   }
 
-  const rawIngredients = (body as { ingredients?: unknown }).ingredients;
+  const rawBody = body as { ingredients?: unknown; servings?: unknown };
+  const requestedServings = rawBody.servings === undefined ? 2 : rawBody.servings;
+  if (!Number.isInteger(requestedServings) || Number(requestedServings) < 1 || Number(requestedServings) > 20) {
+    return NextResponse.json({ error: "Las porciones deben estar entre 1 y 20." }, { status: 400, headers: noStoreHeaders });
+  }
+  const rawIngredients = rawBody.ingredients;
   if (!Array.isArray(rawIngredients) || rawIngredients.length === 0) {
     return NextResponse.json({ error: "Agregá al menos un ingrediente para crear tus recetas." }, { status: 400, headers: noStoreHeaders });
   }
@@ -99,7 +104,7 @@ export async function POST(request: Request) {
       category: recipe.category,
       time: recipe.time,
       level: recipe.level,
-      servings: 2,
+      servings: requestedServings,
       availableIngredientsUsed: recipe.ingredients,
       optionalIngredients: recipe.extras,
       missingIngredients: recipe.missing,
@@ -110,7 +115,7 @@ export async function POST(request: Request) {
       photo: recipe.photo,
     }));
 
-    return NextResponse.json({ recipes, model: "culinary-engine-v4" }, { headers: noStoreHeaders });
+    return NextResponse.json({ recipes, model: "culinary-engine-v5", requestedServings }, { headers: noStoreHeaders });
   } catch {
     return NextResponse.json({ error: "No pudimos generar las recetas en este momento." }, { status: 500, headers: noStoreHeaders });
   }
