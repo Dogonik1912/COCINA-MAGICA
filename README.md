@@ -8,10 +8,11 @@ Aplicación culinaria para descubrir qué cocinar con los ingredientes disponibl
 - Lectura OCR de etiquetas y consulta de códigos de barras.
 - Catálogo colaborativo Open Food Facts con búsqueda orientada a Argentina.
 - Recetas del catálogo y recetas personalizadas por combinación de ingredientes.
-- Favoritos persistentes en el dispositivo.
+- Favoritos e historial de recetas persistentes en el dispositivo.
 - Ajuste orientativo de cantidades y porciones.
 - Lista de compras persistente.
-- Preparación paso a paso y opciones para compartir.
+- Preparación paso a paso, sustituciones orientativas y opciones para compartir.
+- Filtros por categoría, dificultad, tiempo máximo y favoritos.
 - Diseño adaptable a móviles y computadoras.
 
 ## Límites del reconocimiento
