@@ -123,6 +123,16 @@ export async function POST(request: Request) {
     }, { headers: noStoreHeaders });
   }
 
+  // La IA queda desactivada por defecto para evitar cualquier consumo o cargo inesperado.
+  // Solo puede habilitarse mediante una decisión explícita de configuración del propietario.
+  if (process.env.COCINA_ENABLE_AI_COMPLEMENT !== "enabled") {
+    return NextResponse.json({
+      recipes: [],
+      source: "ingredient-engine",
+      message: "No encontramos una combinación culinaria reconocible con esta lista. Probá agregar los ingredientes por separado."
+    }, { headers: noStoreHeaders });
+  }
+
   const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
   if (!token) return NextResponse.json({ error: "La conexión de IA todavía no está habilitada en producción." }, { status: 503, headers: noStoreHeaders });
 
