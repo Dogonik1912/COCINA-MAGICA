@@ -130,15 +130,15 @@ export default function Home() {
       .replace(/\b(?:lata|latas|paquete|paquetes|sobre|sobres|frasco|frascos|botella|botellas|caja|cajas|taza|tazas|vaso|vasos)\s+de\s+/gi, "")
       .replace(/\s+y\s+/gi, ",");
     const incoming: string[] = [];
-    for (const segment of raw.split(/[,;\\n]+/).map((part) => part.trim()).filter(Boolean)) {
-      const words = segment.split(/\\s+/);
+    for (const segment of raw.split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean)) {
+      const words = segment.split(/\s+/);
       let cursor = 0;
       let parsed: string[] = [];
       while (cursor < words.length) {
         let found = "";
         let foundLength = 0;
         for (const term of terms) {
-          const termWords = term.split(/\\s+/);
+          const termWords = term.split(/\s+/);
           const candidate = words.slice(cursor, cursor + termWords.length).join(" ");
           if (termWords.length > foundLength && clean(candidate) === clean(term)) {
             found = term;
@@ -150,7 +150,7 @@ export default function Home() {
         cursor += foundLength;
       }
       if (parsed.length) incoming.push(...parsed);
-      else incoming.push(segment.replace(/^(?:un|una|unos|unas|de)\\s+/i, "").trim());
+      else incoming.push(segment.replace(/^(?:un|una|unos|unas|de)\s+/i, "").trim());
     }
     const unique = [...new Map(incoming.filter(Boolean).map((part) => {
       const normalized = clean(part);
