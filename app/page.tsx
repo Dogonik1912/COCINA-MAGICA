@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { composeRecipes } from "../lib/recipe-engine";
+import ProductRecognition from "../components/product-recognition";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -232,6 +233,7 @@ export default function Home() {
           {visionStatus === "loading" && <p className="vision-status">◌ {visionMessage}</p>}
           {visionStatus !== "loading" && visionMessage && <p className={`vision-status ${visionStatus}`}>{visionMessage}</p>}
           {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <span key={item.name}>{item.name} · {Math.round(item.score * 100)}%</span>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
+          <ProductRecognition onAdd={addIngredient} />
           {items.length > 0 && <div className="ingredient-list"><div className="chips-title">TUS INGREDIENTES <span>{items.length}</span></div><div className="chips">{items.map((item) => <button key={item} className="chip" onClick={() => setItems((old) => old.filter((x) => x !== item))}>{item} <b>×</b></button>)}</div><button className="clear-button" onClick={() => setItems([])}>Limpiar lista</button></div>}
           <button className="search-button" onClick={() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" })}>✦ &nbsp; ¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?</button>
         </div>
