@@ -147,8 +147,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   }
   if (legumes.length && (vegetables.length || proteins.length)) {
     add(recipe(items, "Guiso nutritivo de legumbres", "Almuerzo", 50, "Fácil", "🍲", "green",
-      ["Si las legumbres son secas, remojalas y cocinalas hasta que estén tiernas; si son en conserva, enjuagalas.", "Cortá las verduras y la proteína, si la hay, en trozos pequeños.", "Cociná la proteína primero si corresponde; sumá las verduras y un poco de agua o caldo si lo ingresaste.", "Agregá las legumbres cocidas y los condimentos de tu lista. Cociná a fuego bajo hasta integrar los sabores."]));
-  }
+      ["Si las legumbres son secas, remojalas y cocinalas hasta que estén tiernas; si son en conserva, enjuagalas.", "Cortá las verduras y la proteína, si la hay, en trozos pequeños.", "Cociná la proteína primero si corresponde; sumá las verduras y un poco de agua o caldo si lo ingresaste.", "Agregá las legumbres cocidas y los condimentos de tu lista. Cociná a fuego bajo hasta integrar los sabores."]));  }
   if (proteins.some((x) => /huevo|huevos/i.test(normalize(x))) && (vegetables.length || dairy.length || proteins.length > 1)) {
     add(recipe(items, "Tortilla o frittata completa", "Cena", 25, "Fácil", "🍳", "yellow",
       ["Picá las verduras y cocinalas primero hasta que estén tiernas. Si hay otra proteína, cocinala por completo.", "Batí los huevos y mezclalos con los ingredientes lácteos, vegetales y condimentos de tu lista.", "Volcá en una sartén apta para horno o antiadherente a fuego bajo.", "Cociná hasta que el centro esté firme y los huevos completamente cocidos."]));
@@ -297,8 +296,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
 
   if (starches.some((x) => /harina|avena/i.test(normalize(x))) && proteins.some((x) => /huevo/i.test(normalize(x))) && dairy.some((x) => /leche|yogur/i.test(normalize(x)))) {
     add(recipe(items, "Panqueques caseros", "Desayuno", 25, "Fácil", "🥞", "yellow",
-      ["Mezclá harina o avena molida con los huevos y la leche de a poco hasta obtener una mezcla fluida, sin grumos.", "Dejá reposar 10 minutos para hidratar la harina. Ajustá la consistencia con el líquido disponible.", "Calentá una sartén antiadherente apenas aceitada. Volcá un cucharón pequeño y girá para formar una capa fina.", "Cociná a fuego medio hasta que los bordes se despeguen; da vuelta y cociná brevemente del otro lado.", "Repetí con el resto. Serví con fruta o endulzante de tu lista, si los tenés."]));
-  }
+      ["Mezclá harina o avena molida con los huevos y la leche de a poco hasta obtener una mezcla fluida, sin grumos.", "Dejá reposar 10 minutos para hidratar la harina. Ajustá la consistencia con el líquido disponible.", "Calentá una sartén antiadherente apenas aceitada. Volcá un cucharón pequeño y girá para formar una capa fina.", "Cociná a fuego medio hasta que los bordes se despeguen; da vuelta y cociná brevemente del otro lado.", "Repetí con el resto. Serví con fruta o endulzante de tu lista, si los tenés."]));  }
   if (vegetables.length && proteins.some((x) => /huevo/i.test(normalize(x))) && starches.some((x) => /harina/i.test(normalize(x)))) {
     add(recipe(items, "Buñuelos de verduras", "Almuerzo", 30, "Intermedio", "🥬", "green",
       ["Lavá y cortá finamente las verduras. Cociná apenas las hojas y escurrilas muy bien; rallá las verduras firmes.", "Mezclá con huevo y harina hasta lograr una pasta espesa. Condimentá con lo disponible.", "Calentá una capa baja de aceite en una sartén a fuego medio. No dejes que humee.", "Colocá cucharadas separadas y cociná por ambos lados hasta que estén doradas y cocidas en el centro.", "Retirá sobre rejilla o papel y no apiles mientras estén calientes."]));
@@ -337,7 +335,7 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
   }
 
   // Flexible fallback: create useful preparations when no specialized pattern matches.
-  const usable = items.filter((x) => !["seasoning", "liquid"].includes(classify(x)));
+  const usable = items.filter((x) => !["seasoning", "liquid"].includes(classify(x)) && classify(x) !== "unknown");
   const hasSavoryFood = usable.some((x) => ["protein", "vegetable", "starch", "dairy", "legume"].includes(classify(x)));
   const names = usable.slice(0, 8).join(", ");
   if (hasSavoryFood && out.length < 6) {
