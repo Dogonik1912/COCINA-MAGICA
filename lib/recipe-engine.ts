@@ -143,9 +143,29 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     add(build(items, "Preparación sencilla de " + x, "Cena", 15, "🍽️", "green", ["Elegí la técnica adecuada para este alimento: servir crudo si es apto, hervir, cocinar al vapor, saltear o llevar al horno según corresponda.", "Condimentá solo con lo que figura en tu lista."], withSeason([x])));
   }
 
-  // Se conserva variedad de técnicas y tipos; no se prioriza solo el plato principal.
-  return out
-    .filter((r) => r.ingredients.length > 0 && r.ingredients.every((x) => items.some((i) => norm(i) === norm(x))))
-    .slice(0, 8)
-    .map((r, i) => ({ ...r, id: -(i + 1) }));
+  // Selección equilibrada: alterna ingredientes, categorías y técnicas para que
+  // un ingrediente con muchas variantes no oculte las ideas posibles con los demás.
+  const pool = out.filter((r) => r.ingredients.length > 0 && r.ingredients.every((x) => items.some((i) => norm(i) === norm(x))));
+  const chosen: GeneratedRecipe[] = [];
+  const ingredientUse = new Map<string, number>();
+  const categoryUse = new Map<string, number>();
+  const techniqueUse = new Set<string>();
+  while (pool.length && chosen.length < 8) {
+    let bestIndex = 0;
+    let bestScore = -1;
+    pool.forEach((r, index) => {
+      const ingredientScore = r.ingredients.reduce((sum, x) => sum + 1 / (1 + (ingredientUse.get(norm(x)) ?? 0)), 0);
+      const categoryScore = 1 / (1 + (categoryUse.get(r.category) ?? 0));
+      const technique = norm(r.name).split(" ")[0];
+      const noveltyScore = techniqueUse.has(technique) ? 0 : 0.8;
+      const score = ingredientScore + categoryScore + noveltyScore;
+      if (score > bestScore) { bestScore = score; bestIndex = index; }
+    });
+    const [next] = pool.splice(bestIndex, 1);
+    chosen.push(next);
+    next.ingredients.forEach((x) => ingredientUse.set(norm(x), (ingredientUse.get(norm(x)) ?? 0) + 1));
+    categoryUse.set(next.category, (categoryUse.get(next.category) ?? 0) + 1);
+    techniqueUse.add(norm(next.name).split(" ")[0]);
+  }
+  return chosen.map((r, i) => ({ ...r, id: -(i + 1) }));
 }
