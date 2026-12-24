@@ -27,3 +27,15 @@ test("las recetas informan porciones y una cantidad por ingrediente", () => {
 test("no inventa una receta cuando solo recibe ingredientes desconocidos", () => {
   assert.deepEqual(composeRecipes(["objeto desconocido", "otro elemento"]), []);
 });
+
+test("ofrece una preparación útil incluso con un único alimento reconocido", () => {
+  const result = composeRecipes(["pollo"]);
+  assert.ok(result.length >= 1);
+  assert.ok(result.some((recipe) => recipe.ingredients.includes("pollo")));
+});
+
+test("propone alternativas flexibles para una combinación sin receta especializada", () => {
+  const result = composeRecipes(["tofu", "berenjena", "pimiento"]);
+  assert.ok(result.length >= 1);
+  assert.ok(result.every((recipe) => recipe.ingredients.length >= 1));
+});
