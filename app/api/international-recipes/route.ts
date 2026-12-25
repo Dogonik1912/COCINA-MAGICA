@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { findRecipePhoto } from "@/lib/recipe-photo";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
+export const maxDuration = 60;
 
 const ARCHIVE = "https://raw.githubusercontent.com/AdamBouhmad/open-recipe-archive/main";
 type Collection = { slug: string; name: string; culture: string; recipe_count: number; source_years: string[] };
@@ -42,24 +44,111 @@ function parseSections(body: string) {
   return { ingredients, steps };
 }
 
+const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const ingredientAliases: Record<string, string[]> = {
+  papa:["potato","potatoes","patata","patatas"], tomate:["tomato","tomatoes"], cebolla:["onion"], huevo:["egg","eggs"],
+  pollo:["chicken"], carne:["beef","meat"], cerdo:["pork"], pescado:["fish"], arroz:["rice"], harina:["flour"],
+  leche:["milk"], queso:["cheese"], zanahoria:["carrot"], ajo:["garlic"], limón:["lemon"], limon:["lemon"],
+  fideos:["pasta","noodles"], porotos:["beans"], lentejas:["lentils"], garbanzos:["chickpeas"], manzana:["apple"],
+  banana:["banana"], manteca:["butter"], aceite:["oil"], azúcar:["sugar"], maíz:["corn","maize"], zapallo:["pumpkin","squash"]
+};
+function matchesIngredient(line: string, available: string) {
+  const a = normalize(line), b = normalize(available);
+  if (!a || !b) return false;
+  if (a.includes(b) || b.includes(a)) return true;
+  const aliases = ingredientAliases[b] || [];
+  return aliases.some(alias => a.includes(normalize(alias)));
+}
+
+async function fetchCollectionRows(collection: Collection): Promise<ArchiveRow[]> {
+  const response = await fetch(`${ARCHIVE}/collections/${encodeURIComponent(collection.slug)}/recipes.jsonl`, { next: { revalidate: 86400 } });
+  if (!response.ok) return [];
+  const text = await response.text();
+  return text.split("\n").filter(Boolean).flatMap(line => {
+    try { return [JSON.parse(line) as ArchiveRow]; } catch { return []; }
+  });
+}
+
+async function searchByIngredients(ingredients: string[], collections: Collection[]) {
+  const rows: Array<{ row: ArchiveRow; collection: Collection; parsed: ReturnType<typeof parseSections> }> = [];
+  // Consultamos el archivo completo en grupos pequeños para no abrir decenas de conexiones simultáneas.
+  for (let offset = 0; offset < collections.length; offset += 5) {
+    const batch = await Promise.all(collections.slice(offset, offset + 5).map(async collection => ({
+      collection, rows: await fetchCollectionRows(collection)
+    })));
+    for (const item of batch) for (const row of item.rows) {
+      const parsed = parseSections(row.body || "");
+      if (parsed.ingredients.length) rows.push({ row, collection: item.collection, parsed });
+    }
+  }
+  const ranked = rows.map(({ row, collection, parsed }) => {
+    const matched = parsed.ingredients.filter(line => ingredients.some(available => matchesIngredient(line, available)));
+    const missing = parsed.ingredients.filter(line => !matched.includes(line));
+    return { row, collection, parsed, matched, missing, score: matched.length / Math.max(1, parsed.ingredients.length) };
+  }).filter(item => item.matched.length > 0 && item.score >= 0.25)
+    .sort((a, b) => b.score - a.score || b.matched.length - a.matched.length)
+    .slice(0, 8);
+
+  const withPhotos = await Promise.all(ranked.map(async (item, index) => {
+    const title = item.row.title || "Receta internacional";
+    const photo = await findRecipePhoto(title);
+    if (!photo) return null;
+    const row = item.row;
+    return {
+      id: `archive:${row.collection || item.collection.slug}:${row.slug || index}`,
+      name: title,
+      category: "Cocina internacional",
+      time: 0,
+      level: "Histórica",
+      servings: 2,
+      ingredients: item.parsed.ingredients,
+      amounts: [],
+      extras: [],
+      missing: item.missing,
+      matched: item.matched.length,
+      matchedIngredients: item.matched,
+      description: `${item.collection.name} · ${row.source_year || "Receta histórica"} · transcripción de fuente original.`,
+      steps: item.parsed.steps,
+      emoji: "🌍",
+      color: "peach",
+      photo: photo.url,
+      photoCredit: photo.credit,
+      photoLicense: photo.license,
+      origin: item.collection.name,
+      originDetail: `Fuente: ${row.source_title || "archivo histórico"}.`,
+      sourceUrl: row.source_url || "",
+      sourceLicense: row.license || "Consultar fuente",
+      historical: true
+    };
+  }));
+  return withPhotos.filter((item): item is NonNullable<typeof item> => Boolean(item));
+}
+
 export async function GET(request: NextRequest) {
   try {
     const params = request.nextUrl.searchParams;
+    const ingredientsParam = params.get("ingredients");
+    const collections = await getCollections();
+    const enriched = collections.map(collection => ({ ...collection, region: regionMap[collection.culture] || "Cocinas del mundo" }));
+    if (ingredientsParam !== null) {
+      const ingredients = [...new Set(ingredientsParam.split(",").map(value => value.trim()).filter(Boolean))].slice(0, 20);
+      if (!ingredients.length || ingredients.some(value => value.length > 80)) {
+        return NextResponse.json({ error: "Ingresá ingredientes válidos para buscar en el recetario." }, { status: 400 });
+      }
+      const recipes = await searchByIngredients(ingredients, collections);
+      return NextResponse.json({ recipes, total: recipes.length, source: "Open Recipe Archive", searchedCollections: collections.length }, {
+        headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" }
+      });
+    }
+
     const slug = (params.get("collection") || "").trim();
     const q = (params.get("q") || "").trim().slice(0, 100).toLocaleLowerCase();
     const page = Math.max(1, Math.min(10000, Number(params.get("page") || 1) || 1));
     const pageSize = 18;
-    const collections = await getCollections();
-    const enriched = collections.map(collection => ({ ...collection, region: regionMap[collection.culture] || "Cocinas del mundo" }));
     if (!slug) return NextResponse.json({ collections: enriched, total: collections.reduce((sum, item) => sum + item.recipe_count, 0), source: "Open Recipe Archive" }, { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
     const selected = collections.find(item => item.slug === slug);
     if (!selected) return NextResponse.json({ error: "Colección no disponible." }, { status: 404 });
-    const response = await fetch(`${ARCHIVE}/collections/${encodeURIComponent(slug)}/recipes.jsonl`, { next: { revalidate: 86400 } });
-    if (!response.ok) return NextResponse.json({ error: "No se pudo cargar esta colección en este momento." }, { status: 502 });
-    const text = await response.text();
-    const rows: ArchiveRow[] = text.split("\n").filter(Boolean).flatMap(line => {
-      try { return [JSON.parse(line) as ArchiveRow]; } catch { return []; }
-    });
+    const rows = await fetchCollectionRows(selected);
     const normalized = rows.map(row => {
       const body = typeof row.body === "string" ? row.body : "";
       const parsed = parseSections(body);
