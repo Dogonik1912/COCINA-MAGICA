@@ -52,6 +52,9 @@ export default function AccountPage() {
         <button onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }} style={{ marginTop: 18, border: 0, background: "transparent", color: "#92572f", textDecoration: "underline" }}>
           {mode === "signup" ? "Ya tengo una cuenta" : "Quiero crear una cuenta"}
         </button>
+        <nav aria-label="Información legal" style={{display:"flex",flexWrap:"wrap",gap:14,marginTop:28,paddingTop:18,borderTop:"1px solid #eee0d1",fontSize:13}}>
+          <Link href="/privacidad">Privacidad</Link><Link href="/terminos">Términos y condiciones</Link><Link href="/contacto">Contacto</Link>
+        </nav>
       </section>
     </main>
   );
