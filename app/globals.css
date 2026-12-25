@@ -149,3 +149,18 @@
 .product-results .search-button{margin-top:3px}
 .product-disclaimer{display:block;margin-top:12px}
 @media(max-width:480px){.product-recognition{padding:13px}.barcode-row input{font-size:11px}}
+
+/* Información nutricional compacta */
+.nutrition-panel{margin:12px 0;padding:10px 12px;border:1px solid #b9e2ef;border-radius:10px;background:#438eaa;color:#fff}
+.nutrition-panel summary{cursor:pointer;font-size:11px;font-weight:800;list-style:none}
+.nutrition-panel summary::-webkit-details-marker{display:none}
+.nutrition-panel summary:after{content:"＋";float:right}
+.nutrition-panel[open] summary:after{content:"−"}
+.nutrition-content{padding-top:10px}
+.nutrition-ingredients{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding-bottom:9px;border-bottom:1px solid #b9e2ef}
+.nutrition-ingredients span,.nutrition-totals span{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#fff}
+.nutrition-ingredients b{white-space:nowrap;color:#fff}
+.nutrition-totals{display:flex;flex-wrap:wrap;gap:7px 12px;padding-top:8px;align-items:center}
+.nutrition-totals>b{font-size:10px;color:#101d24}
+.nutrition-totals span{font-weight:700}
+.nutrition-unavailable{margin:10px 0;padding:8px 10px;background:#438eaa;border-radius:9px;color:#fff;font-size:10px}
