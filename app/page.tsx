@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -367,6 +368,18 @@ export default function Home() {
   const [generationStatus, setGenerationStatus] = useState<"idle" | "loading" | "error">("idle");
   const [generationMessage, setGenerationMessage] = useState("");
   const [trialAccess, setTrialAccess] = useState<{ authenticated: boolean; premium: boolean; remaining: number; used: number } | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      setIsAdminUser(data.user?.email?.toLowerCase() === "elgallegodogonik@gmail.com");
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAdminUser(session?.user?.email?.toLowerCase() === "elgallegodogonik@gmail.com");
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -576,7 +589,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
     <main>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Cocina Mágica inicio"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a>
-        <div className="header-actions"><a className="install-app" href="/membresia" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Membresías</a><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
+        <div className="header-actions">{isAdminUser && <a className="install-app" href="/administracion" aria-label="Abrir panel de administración" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Administración</a>}<a className="install-app" href="/membresia" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Membresías</a><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
       </header>
 
       <section className="hero">
