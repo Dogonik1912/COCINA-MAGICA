@@ -229,9 +229,10 @@ const discoveryRecipePhotos: Record<number, string> = {
 };
 
 function recipePhotoFor(recipe: Recipe): string {
-  // Solo se muestran fotografías asignadas explícitamente a esta receta.
-  // Nunca se reutiliza una imagen genérica por categoría o por error de carga.
-  return recipe.photo ?? discoveryRecipePhotos[recipe.id] ?? recipePhotos[recipe.id] ?? "";
+  // Conserva las fotos propias del catálogo y busca una imagen del plato
+  // para las sugerencias creadas dinámicamente con los ingredientes del usuario.
+  return recipe.photo ?? discoveryRecipePhotos[recipe.id] ?? recipePhotos[recipe.id]
+    ?? (recipe.id < 0 ? `/api/recipe-image?name=${encodeURIComponent(recipe.name)}` : "");
 }
 
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
