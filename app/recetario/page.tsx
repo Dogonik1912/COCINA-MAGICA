@@ -27,6 +27,7 @@ export default function RecetarioPage(){
  const [selected,setSelected]=useState<Recipe|null>(null);
  const [photo,setPhoto]=useState<Photo|null>(null);
  const [photoLoading,setPhotoLoading]=useState(false);
+ const [photoById,setPhotoById]=useState<Record<string,Photo>>({});
  const [user,setUser]=useState<string|null>(null);
  const [favoriteIds,setFavoriteIds]=useState<string[]>([]);
  const [favorites,setFavorites]=useState<Recipe[]>([]);
@@ -67,10 +68,10 @@ export default function RecetarioPage(){
  },[collection,page,query,showFavorites]);
 
  useEffect(()=>{
-  if(!selected)return;let active=true;setPhoto(null);setPhotoLoading(true);
-  fetch("/api/international-recipes/photo?name="+encodeURIComponent(selected.title)).then(async r=>r.ok?await r.json():null).then(data=>{if(active&&data?.url)setPhoto(data);}).catch(()=>{}).finally(()=>active&&setPhotoLoading(false));
+  if(!selected)return;let active=true;const cached=photoById[selected.id];setPhoto(cached||null);setPhotoLoading(!cached);
+  if(!cached)fetch("/api/international-recipes/photo?name="+encodeURIComponent(selected.title)).then(async r=>r.ok?await r.json():null).then(data=>{if(active&&data?.url){setPhoto(data);setPhotoById(old=>({...old,[selected.id]:data}));}}).catch(()=>{}).finally(()=>active&&setPhotoLoading(false));
   return()=>{active=false;};
- },[selected]);
+ },[selected,photoById]);
 
  async function toggleFavorite(recipe:Recipe){
   if(!user){router.push("/cuenta");return;}
@@ -89,6 +90,23 @@ export default function RecetarioPage(){
 
  function openCollection(slug:string){setCollection(slug);setShowFavorites(false);setPage(1);setQuery("");setSearchInput("");setSelected(null);}
  const cards=showFavorites?favorites:recipes;
+
+ useEffect(()=>{
+  let active=true;
+  const pending=cards.filter(recipe=>!photoById[recipe.id]);
+  const load=async()=>{
+   for(let i=0;i<pending.length;i+=3){
+    const batch=pending.slice(i,i+3);
+    const found=await Promise.all(batch.map(async recipe=>{
+     try{const response=await fetch("/api/international-recipes/photo?name="+encodeURIComponent(recipe.title));if(!response.ok)return null;const data=await response.json();return data?.url?{id:recipe.id,photo:data as Photo}:null;}catch{return null;}
+    }));
+    if(!active)return;
+    setPhotoById(old=>{const next={...old};for(const item of found)if(item)next[item.id]=item.photo;return next;});
+   }
+  };
+  if(pending.length)void load();
+  return()=>{active=false;};
+ },[cards,photoById]);
 
  return <main style={{minHeight:"100vh",background:"#fffaf3",color:"#38291f"}}>
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><div className="header-actions"><a className="install-app" href="/" style={{textDecoration:"none"}}>Inicio</a><a className="install-app" href="/cuenta" style={{textDecoration:"none"}}>Mi cuenta</a></div></header>
@@ -126,7 +144,7 @@ export default function RecetarioPage(){
    {(collection||showFavorites)&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:14,marginTop:18}}>
     {loading&&<p>Cargando recetas…</p>}
     {cards.map(recipe=><article key={recipe.id} style={{background:"#fff",border:"1px solid #ead8c6",borderRadius:18,overflow:"hidden",display:"flex",flexDirection:"column"}}>
-     <button onClick={()=>setSelected(recipe)} style={{border:0,padding:0,textAlign:"center",background:"#f2e4d5",cursor:"pointer",minHeight:92,display:"grid",placeItems:"center",color:"#8b6548"}}><span style={{fontSize:40}}>🍲</span></button>
+     <button onClick={()=>setSelected(recipe)} style={{border:0,padding:0,textAlign:"center",background:"#f2e4d5",cursor:"pointer",minHeight:170,display:"grid",placeItems:"center",color:"#8b6548",overflow:"hidden"}}>{photoById[recipe.id]?.url?<img src={photoById[recipe.id].url} alt={recipe.title} loading="lazy" style={{width:"100%",height:170,objectFit:"cover"}}/>:<span style={{fontSize:13,padding:16}}>{loading?"Buscando fotografía…":"Fotografía específica no disponible"}</span>}</button>{photoById[recipe.id]&&<small style={{padding:"0 14px",color:"#806b5c"}}>Foto: {photoById[recipe.id].credit} · {photoById[recipe.id].license}</small>}
      <div style={{padding:16,display:"flex",flexDirection:"column",gap:8,flex:1}}>
       <div style={{fontSize:11,fontWeight:800,color:"#a16a40"}}>{countries[recipe.culture]||recipe.collectionName} · {recipe.sourceYear||"Histórica"}</div><h3 style={{margin:0,fontSize:18,lineHeight:1.25}}>{recipe.title}</h3><p style={{fontSize:12,color:"#806b5c",margin:0}}>{recipe.ingredients.length?recipe.ingredients.length+" ingredientes registrados":"Transcripción original"}</p>
       <div style={{display:"flex",gap:8,marginTop:"auto",paddingTop:8}}><button onClick={()=>setSelected(recipe)} style={{flex:1,border:0,borderRadius:10,padding:10,background:"#f6eadc",color:"#70472d",fontWeight:800,cursor:"pointer"}}>Ver receta</button><button aria-label="Guardar favorita" disabled={saving===recipe.id} onClick={()=>toggleFavorite(recipe)} style={{border:"1px solid #e2cbb6",borderRadius:10,padding:"8px 13px",background:favoriteIds.includes(recipe.id)?"#fff0e8":"#fff",color:"#9b573a",fontSize:20,cursor:"pointer"}}>{favoriteIds.includes(recipe.id)?"♥":"♡"}</button></div>
