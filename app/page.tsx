@@ -382,6 +382,24 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    try {
+      let visitorId = window.sessionStorage.getItem("cm_analytics_visitor");
+      if (!visitorId) {
+        visitorId = window.crypto.randomUUID();
+        window.sessionStorage.setItem("cm_analytics_visitor", visitorId);
+      }
+      fetch("/api/analytics/visit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitorId, path: window.location.pathname }),
+        keepalive: true
+      }).catch(() => {});
+    } catch {
+      // Analytics must never interrupt the recipe experience.
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     fetch("/api/recipe-access", { cache: "no-store" })
       .then(async (response) => ({ response, payload: await response.json() }))
