@@ -25,7 +25,7 @@ async function getCollections(): Promise<Collection[]> {
 }
 
 function parseSections(body: string) {
-  const sections = body.split(/\n##\s+/);
+  const sections = body.replace(/^##\s+/, "").split(/\n##\s+/);
   const ingredients: string[] = [];
   const steps: string[] = [];
   for (const section of sections) {
