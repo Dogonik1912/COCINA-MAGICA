@@ -6,16 +6,14 @@ create table private.recipe_trial_usage (
   used_count integer not null default 0 check (used_count between 0 and 5),
   updated_at timestamptz not null default now()
 );
-
 create table private.recipe_trial_requests (
-  request_id uuid not null,
+  request_id uuid primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (request_id, user_id)
+  created_at timestamptz not null default now()
 );
 create index recipe_trial_requests_user_idx on private.recipe_trial_requests(user_id, created_at desc);
 
-create or replace function private.claim_recipe_trial(p_consume boolean default false, p_request_id uuid default null)
+create or replace function public.claim_recipe_trial(p_consume boolean default false, p_request_id uuid default null)
 returns table(is_premium boolean, allowed boolean, used_count integer, remaining integer)
 language plpgsql security definer set search_path = ''
 as $$
@@ -34,7 +32,7 @@ begin
     if p_request_id is null then raise exception 'request_id_required' using errcode = '22023'; end if;
     insert into private.recipe_trial_requests(request_id, user_id)
     values (p_request_id, v_user_id)
-    on conflict (request_id, user_id) do nothing;
+    on conflict (request_id) do nothing;
     v_new_request := found;
     if v_new_request then
       insert into private.recipe_trial_usage(user_id, used_count) values (v_user_id, 1)
@@ -49,14 +47,5 @@ begin
     case when v_premium then 5 else greatest(0, 5 - v_used) end;
 end;
 $$;
-
-revoke all on function private.claim_recipe_trial(boolean, uuid) from public, anon, authenticated;
-grant usage on schema private to authenticated;
-grant execute on function private.claim_recipe_trial(boolean, uuid) to authenticated;
-
-create or replace function public.claim_recipe_trial(p_consume boolean default false, p_request_id uuid default null)
-returns table(is_premium boolean, allowed boolean, used_count integer, remaining integer)
-language sql security invoker set search_path = ''
-as $$ select * from private.claim_recipe_trial(p_consume, p_request_id); $$;
 revoke all on function public.claim_recipe_trial(boolean, uuid) from public, anon;
 grant execute on function public.claim_recipe_trial(boolean, uuid) to authenticated;
