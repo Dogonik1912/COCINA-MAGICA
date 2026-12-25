@@ -229,9 +229,10 @@ const discoveryRecipePhotos: Record<number, string> = {
 };
 
 function recipePhotoFor(recipe: Recipe): string {
-  // Conserva las fotos propias del catálogo y busca una imagen del plato
-  // para las sugerencias creadas dinámicamente con los ingredientes del usuario.
-  return recipe.photo ?? discoveryRecipePhotos[recipe.id] ?? recipePhotos[recipe.id] ?? "";
+  // Toda receta debe tener una foto específica. Si no hay una asignada,
+  // se solicita una coincidencia verificada; nunca se usa una imagen genérica.
+  return recipe.photo ?? discoveryRecipePhotos[recipe.id] ?? recipePhotos[recipe.id]
+    ?? `/api/recipe-image?name=${encodeURIComponent(recipe.name)}`;
 }
 
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -484,8 +485,27 @@ export default function Home() {
     return chosen;
   }, [items]);
 
-  const visibleResults = useMemo(() => results.filter((recipe) => !failedPhotoIds.includes(recipe.id)), [results, failedPhotoIds]);
-  const visibleDiscoveryResults = useMemo(() => discoveryResults.filter((recipe) => !failedPhotoIds.includes(recipe.id)), [discoveryResults, failedPhotoIds]);
+  // Un mismo archivo fotográfico no puede representar dos platos en las propuestas visibles.
+  // Las recetas sin foto asignada usan la búsqueda específica; si tampoco hay coincidencia,
+  // el error de carga las retira por completo de la interfaz.
+  const visibleRecipeCollections = useMemo(() => {
+    const usedPhotos = new Set<string>();
+    const filterWithUniquePhoto = (list: Recipe[]) => list.filter((recipe) => {
+      if (failedPhotoIds.includes(recipe.id)) return false;
+      const photo = recipePhotoFor(recipe);
+      if (!photo) return false;
+      const key = photo.split(/[?#]/)[0];
+      if (usedPhotos.has(key)) return false;
+      usedPhotos.add(key);
+      return true;
+    });
+    return {
+      results: filterWithUniquePhoto(results),
+      discovery: filterWithUniquePhoto(discoveryResults)
+    };
+  }, [results, discoveryResults, failedPhotoIds]);
+  const visibleResults = visibleRecipeCollections.results;
+  const visibleDiscoveryResults = visibleRecipeCollections.discovery;
 
   const toggleFavorite = (id: number) => setFavorites((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
   
@@ -567,12 +587,12 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
       </section>
 
       <section className="recipes-section" id="recipes">
-        <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p>{generationMessage && <p className={generationStatus === "error" ? "vision-status error" : "vision-status"}>{generationMessage}</p>}</div><span className="recipe-count">{results.length} recetas</span></div>
+        <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p>{generationMessage && <p className={generationStatus === "error" ? "vision-status error" : "vision-status"}>{generationMessage}</p>}</div><span className="recipe-count">{visibleResults.length} recetas</span></div>
         <div className="filters"><div className="categories">{["Todas", "Desayuno", "Almuerzo", "Merienda", "Cena", "Postres", "Entradas", "Bebidas"].map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "category active" : "category"}>{c}</button>)}</div><label className="available-toggle"><input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)}/><span className="switch"></span>Solo con lo que tengo</label></div>
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
-                        <div className="recipe-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" /></div>
+                        <div className="recipe-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" onError={(event) => { const image = event.currentTarget; if (image.dataset.photoRetry !== "1") { image.dataset.photoRetry = "1"; image.src = `/api/recipe-image?name=${encodeURIComponent(r.name)}`; } else { setFailedPhotoIds((old) => old.includes(r.id) ? old : [...old, r.id]); } }} /></div>
                         <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
