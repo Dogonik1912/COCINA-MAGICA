@@ -8,6 +8,7 @@ export default function AccountPage() {
   const [mode, setMode] = useState<"signup" | "login">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +44,27 @@ export default function AccountPage() {
             <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} style={{ padding: 13, border: "1px solid #dfd4c8", borderRadius: 10 }} />
           </label>
           <label style={{ display: "grid", gap: 6 }}>Contraseña
-            <input type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} style={{ padding: 13, border: "1px solid #dfd4c8", borderRadius: 10 }} />
+            <span style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input type={showPassword ? "text" : "password"} required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} style={{ width: "100%", padding: "13px 48px 13px 13px", border: "1px solid #dfd4c8", borderRadius: 10 }} />
+              <button
+                type="button"
+                onClick={() => setShowPassword(value => !value)}
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-pressed={showPassword}
+                title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                style={{ position: "absolute", right: 8, display: "grid", placeItems: "center", width: 36, height: 36, border: 0, borderRadius: 8, background: "transparent", color: "#805b43", cursor: "pointer" }}
+              >
+                {showPassword ? (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.2-2.3 3.3" /><path d="M6.2 6.2C3.9 7.7 2.8 10 2.5 12c1 2.5 4.5 7 9.5 7 1.5 0 2.8-.4 4-1.1" />
+                  </svg>
+                ) : (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" /><circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </span>
           </label>
           <button disabled={busy} type="submit" style={{ padding: 14, border: 0, borderRadius: 10, color: "white", background: "#a65f32", fontWeight: 700 }}>{busy ? "Procesando..." : mode === "signup" ? "Crear cuenta gratuita" : "Ingresar"}</button>
         </form>
