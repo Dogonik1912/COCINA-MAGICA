@@ -7,7 +7,7 @@ const shareImage = "https://cocina-magica.vercel.app/images/cocina-magica-header
 export const metadata: Metadata = {
   metadataBase: new URL("https://cocina-magica.vercel.app"),
   title: "Cocina Mágica",
-  description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa.",
+  description: "Cocina Mágica convierte los ingredientes que tenés en casa en ideas de recetas. Explorá un recetario variado, descubrí platos nuevos y encontrá qué cocinar cada día.",
   applicationName: "Cocina Mágica",
   manifest: "/manifest.webmanifest",
   icons: {
@@ -20,12 +20,14 @@ export const metadata: Metadata = {
     locale: "es_AR",
     url: "https://cocina-magica.vercel.app/",
     siteName: "Cocina Mágica",
-    title: "Cocina Mágica",
+    title: "Cocina Mágica App",
+    description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa. Recetas, ideas y sabores para todos los días.",
     images: [{ url: shareImage, width: 1200, height: 630, alt: "Cocina Mágica" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cocina Mágica",
+    title: "Cocina Mágica App",
+    description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa.",
     images: [shareImage],
   },
   appleWebApp: { capable: true, title: "Cocina Mágica", statusBarStyle: "default" },
