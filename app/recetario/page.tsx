@@ -28,6 +28,7 @@ export default function RecetarioPage(){
  const [photo,setPhoto]=useState<Photo|null>(null);
  const [photoLoading,setPhotoLoading]=useState(false);
  const [photoById,setPhotoById]=useState<Record<string,Photo>>({});
+ const [photoAttempts,setPhotoAttempts]=useState<string[]>([]);
  const [user,setUser]=useState<string|null>(null);
  const [favoriteIds,setFavoriteIds]=useState<string[]>([]);
  const [favorites,setFavorites]=useState<Recipe[]>([]);
@@ -93,7 +94,7 @@ export default function RecetarioPage(){
 
  useEffect(()=>{
   let active=true;
-  const pending=cards.filter(recipe=>!photoById[recipe.id]);
+  const pending=cards.filter(recipe=>!photoById[recipe.id]&&!photoAttempts.includes(recipe.id));
   const load=async()=>{
    for(let i=0;i<pending.length;i+=3){
     const batch=pending.slice(i,i+3);
