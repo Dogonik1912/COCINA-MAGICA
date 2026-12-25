@@ -608,7 +608,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
     <main>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Cocina Mágica inicio"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a>
-        <div className="header-actions">{isAdminUser && <a className="install-app" href="/administracion" aria-label="Abrir panel de administración" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Administración</a>}<a className="install-app" href="/membresia" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Membresías</a><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
+        <div className="header-actions"><a className="install-app" href="/recetario" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Libro de recetas</a>{isAdminUser && <a className="install-app" href="/administracion" aria-label="Abrir panel de administración" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Administración</a>}<a className="install-app" href="/membresia" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Membresías</a><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
       </header>
 
       <section className="hero">
