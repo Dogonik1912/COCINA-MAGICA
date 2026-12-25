@@ -564,7 +564,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
-                        <img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" />
+                        <div className="recipe-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" /></div>
                         <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
@@ -573,6 +573,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
           <div className="discovery-heading"><div><span className="eyebrow">UN VIAJE POR EL MUNDO</span><h2 id="discovery-title">¡Anímate a descubrir!</h2><p>En cada búsqueda sumamos ideas de otras culturas. Te mostramos qué tenés y qué ingredientes imprescindibles faltan, sin ocultarlos.</p></div><span className="discovery-stamp">🌍</span></div>
           <div className="discovery-grid">
             {discoveryResults.map((r) => <article className="recipe-card discovery-card" key={r.id}>
+                            <div className="discovery-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" /></div>
                             <div className="recipe-info"><span className="recipe-category">ORIGEN · {r.origin}</span><h3>{r.name}</h3><p>{r.originDetail}</p><div className="discovery-match"><b>{r.matched || 0} ingredientes disponibles</b><span>Tenés: {r.matchedIngredients?.join(", ") || "todavía ninguno de esta receta"}</span><span>{r.missing?.length ? `Imprescindibles que faltan: ${r.missing.join(", ")}` : "¡Podés prepararla con lo que tenés!"}</span></div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Descubrir receta <span>→</span></button></div></div>
             </article>)}
           </div>
