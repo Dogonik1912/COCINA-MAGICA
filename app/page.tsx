@@ -562,7 +562,7 @@ export default function Home() {
         if (chosen.length === 8) break;
       }
     }
-    const archiveDiscovery = internationalRecipes.map((recipe) => ({
+    const archiveDiscovery = internationalRecipes.filter((recipe) => !results.some((item) => item.id === recipe.id)).map((recipe) => ({
       ...recipe,
       matched: recipe.matched ?? 0,
       matchedIngredients: recipe.matchedIngredients ?? [],
@@ -570,7 +570,7 @@ export default function Home() {
     }));
     const merged = [...archiveDiscovery, ...chosen];
     return merged.filter((recipe, index) => merged.findIndex((item) => item.id === recipe.id) === index).slice(0, 8);
-  }, [items, internationalRecipes]);
+  }, [items, internationalRecipes, results]);
 
   // Un mismo archivo fotográfico no puede representar dos platos en las propuestas visibles.
   // Las recetas sin foto asignada usan la búsqueda específica; si tampoco hay coincidencia,
@@ -694,7 +694,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
-                        <div className="recipe-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" onError={(event) => { const image = event.currentTarget; if (image.dataset.photoRetry !== "1") { image.dataset.photoRetry = "1"; image.src = `/api/recipe-image?name=${encodeURIComponent(r.name)}`; } else { setFailedPhotoIds((old) => old.includes(r.id) ? old : [...old, r.id]); } }} /></div>
+                        <div className="recipe-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" onError={(event) => { const image = event.currentTarget; if (image.dataset.photoRetry !== "1") { image.dataset.photoRetry = "1"; image.src = `/api/recipe-image?name=${encodeURIComponent(r.name)}`; } else { setFailedPhotoIds((old) => old.includes(r.id) ? old : [...old, r.id]); } }} /></div>{r.photoCredit ? <small className="photo-credit">Foto: {r.photoCredit} · {r.photoLicense}</small> : null}
                         <div className="recipe-info"><span className="recipe-category">{r.origin ? `RECETA INTERNACIONAL · ${r.origin}` : r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
