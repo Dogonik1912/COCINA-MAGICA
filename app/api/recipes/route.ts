@@ -112,7 +112,14 @@ export async function POST(request: Request) {
       recipe,
       photo: await findRecipePhoto(recipe.name)
     })));
-    const verifiedRecipes = photoMatches.filter((entry): entry is typeof entry & { photo: NonNullable<typeof entry.photo> } => Boolean(entry.photo));
+    const usedPhotoUrls = new Set<string>();
+    const verifiedRecipes = photoMatches.filter((entry): entry is typeof entry & { photo: NonNullable<typeof entry.photo> } => {
+      if (!entry.photo) return false;
+      const uniqueUrl = entry.photo.url.split(/[?#]/)[0];
+      if (usedPhotoUrls.has(uniqueUrl)) return false;
+      usedPhotoUrls.add(uniqueUrl);
+      return true;
+    });
     return NextResponse.json({
       recipes: verifiedRecipes.map(({ recipe, photo }) => ({
         name: recipe.name,
@@ -188,7 +195,14 @@ export async function POST(request: Request) {
     const recipes = validateRecipes(JSON.parse(content), ingredients);
     if (!recipes.length) return NextResponse.json({ error: "La IA no pudo crear propuestas que cumplan estrictamente con tus ingredientes." }, { status: 422, headers: noStoreHeaders });
     const photoMatches = await Promise.all(recipes.map(async (recipe) => ({ recipe, photo: await findRecipePhoto(String(recipe.name)) })));
-    const verifiedRecipes = photoMatches.filter((entry): entry is typeof entry & { photo: NonNullable<typeof entry.photo> } => Boolean(entry.photo));
+    const usedPhotoUrls = new Set<string>();
+    const verifiedRecipes = photoMatches.filter((entry): entry is typeof entry & { photo: NonNullable<typeof entry.photo> } => {
+      if (!entry.photo) return false;
+      const uniqueUrl = entry.photo.url.split(/[?#]/)[0];
+      if (usedPhotoUrls.has(uniqueUrl)) return false;
+      usedPhotoUrls.add(uniqueUrl);
+      return true;
+    });
     if (!verifiedRecipes.length) return NextResponse.json({ error: "No encontramos fotografías reales y específicas verificables para estas propuestas. No mostramos imágenes genéricas." }, { status: 422, headers: noStoreHeaders });
     return NextResponse.json({
       recipes: verifiedRecipes.map(({ recipe, photo }) => ({ ...recipe, photo: photo.url, photoCredit: photo.credit, photoLicense: photo.license })),
