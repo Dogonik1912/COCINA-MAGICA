@@ -88,7 +88,7 @@ export async function findRecipePhoto(name: string): Promise<RecipePhotoMatch | 
         if (!url || !url.startsWith("https://upload.wikimedia.org/") || (info?.mime && !info.mime.startsWith("image/"))) continue;
         const metadata = info?.extmetadata ?? {};
         const description = [metadata.ImageDescription?.value, metadata.ObjectName?.value, metadata.Categories?.value].filter(Boolean).join(" ");
-        if (!isRelevant(page.title || "", description, cleanName)) continue;
+        if (!isRelevant(page.title || "", description, term)) continue;
         const credit = (metadata.Artist?.value || metadata.Credit?.value || "Wikimedia Commons").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
         const license = metadata.LicenseShortName?.value || "Ver licencia en Wikimedia Commons";
         return { url, credit, license };
