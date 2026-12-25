@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   description: "Descubrí qué cocinar con los ingredientes que ya tenés en casa.",
   applicationName: "Cocina Mágica",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: ["/icon.svg"],
+    apple: [{ url: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+  },
   openGraph: {
     type: "website",
     locale: "es_AR",

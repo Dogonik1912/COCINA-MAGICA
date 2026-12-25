@@ -1,4 +1,4 @@
-const CACHE = "cocina-magica-v3";
+const CACHE = "cocina-magica-v4";
 const PRECACHE = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
