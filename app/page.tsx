@@ -28,6 +28,49 @@ type Recipe = {
   emoji: string; color: string; photo?: string;
 };
 
+
+type Nutrition = { kcal:number; protein:number; carbs:number; fat:number; fiber:number };
+const nutritionPer100g: Record<string, Nutrition> = {
+  papa:{kcal:77,protein:2,carbs:17.5,fat:.1,fiber:2.2}, huevo:{kcal:143,protein:12.6,carbs:.7,fat:9.5,fiber:0},
+  salchicha:{kcal:290,protein:12,carbs:2,fat:26,fiber:0}, cebolla:{kcal:40,protein:1.1,carbs:9.3,fat:.1,fiber:1.7},
+  fideos:{kcal:157,protein:5.8,carbs:30.9,fat:.9,fiber:1.8}, tomate:{kcal:18,protein:.9,carbs:3.9,fat:.2,fiber:1.2},
+  ajo:{kcal:149,protein:6.4,carbs:33,fat:.5,fiber:2.1}, aceite:{kcal:884,protein:0,carbs:0,fat:100,fiber:0},
+  harina:{kcal:364,protein:10,carbs:76,fat:1,fiber:2.7}, leche:{kcal:61,protein:3.2,carbs:4.8,fat:3.3,fiber:0},
+  zanahoria:{kcal:41,protein:.9,carbs:9.6,fat:.2,fiber:2.8}, queso:{kcal:350,protein:25,carbs:2,fat:27,fiber:0},
+  lentejas:{kcal:116,protein:9,carbs:20,fat:.4,fiber:7.9}, pollo:{kcal:165,protein:31,carbs:0,fat:3.6,fiber:0},
+  carne:{kcal:217,protein:26,carbs:0,fat:12,fiber:0}, arroz:{kcal:130,protein:2.7,carbs:28,fat:.3,fiber:.4},
+  manteca:{kcal:717,protein:.9,carbs:.1,fat:81,fiber:0}, banana:{kcal:89,protein:1.1,carbs:22.8,fat:.3,fiber:2.6},
+  azúcar:{kcal:387,protein:0,carbs:100,fat:0,fiber:0}, manzana:{kcal:52,protein:.3,carbs:13.8,fat:.2,fiber:2.4},
+  pan:{kcal:265,protein:9,carbs:49,fat:3.2,fiber:2.7}, zapallo:{kcal:26,protein:1,carbs:6.5,fat:.1,fiber:.5},
+  porotos:{kcal:127,protein:8.7,carbs:22.8,fat:.5,fiber:6.4}, "maíz blanco":{kcal:365,protein:9.4,carbs:74,fat:4.7,fiber:7.3},
+  caldo:{kcal:5,protein:.3,carbs:.5,fat:.1,fiber:0}, hongos:{kcal:22,protein:3.1,carbs:3.3,fat:.3,fiber:1}
+};
+const unitGrams: Record<string, number> = { papa:150, huevo:50, cebolla:110, tomate:120, zanahoria:60, ajo:3, banana:120, manzana:180, pollo:150, carne:150 };
+function nutritionFor(recipe: Recipe) {
+  const rows = recipe.ingredients.map((name, index) => {
+    const key = name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    const foodKey = Object.keys(nutritionPer100g).find(k => k.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"") === key);
+    if (!foodKey) return null;
+    const amount = recipe.amounts?.[index] || "";
+    const gramsMatch = amount.match(/(\\d+(?:[.,]\\d+)?)\\s*g\\b/i);
+    const mlMatch = amount.match(/(\\d+(?:[.,]\\d+)?)\\s*ml\\b/i);
+    const unitMatch = amount.match(/^(\\d+(?:[.,]\\d+)?)\\s*(?:unidades?|dientes?)$/i);
+    const tbspMatch = amount.match(/(\\d+(?:[.,]\\d+)?)\\s*cucharadas?/i);
+    const tspMatch = amount.match(/(\\d+(?:[.,]\\d+)?)\\s*cucharaditas?/i);
+    const n = (v:string) => Number(v.replace(",","."));
+    let grams = gramsMatch ? n(gramsMatch[1]) : mlMatch ? n(mlMatch[1]) : unitMatch ? n(unitMatch[1]) * (unitGrams[key] || 0) : tbspMatch ? n(tbspMatch[1]) * (key==="aceite" ? 13.5 : 15) : tspMatch ? n(tspMatch[1]) * 5 : 0;
+    if (!grams || !Number.isFinite(grams)) return null;
+    const factor = grams / 100, base = nutritionPer100g[foodKey];
+    return { name, grams, kcal:base.kcal*factor, protein:base.protein*factor, carbs:base.carbs*factor, fat:base.fat*factor, fiber:base.fiber*factor };
+  });
+  const valid = rows.filter((row): row is NonNullable<typeof row> => row !== null);
+  if (!valid.length) return null;
+  const total = valid.reduce((a,r) => ({kcal:a.kcal+r.kcal,protein:a.protein+r.protein,carbs:a.carbs+r.carbs,fat:a.fat+r.fat,fiber:a.fiber+r.fiber}), {kcal:0,protein:0,carbs:0,fat:0,fiber:0});
+  const servings = Math.max(1, recipe.servings || 1);
+  return { rows:valid, total, perServing:{kcal:total.kcal/servings,protein:total.protein/servings,carbs:total.carbs/servings,fat:total.fat/servings,fiber:total.fiber/servings}, partial:valid.length !== recipe.ingredients.length };
+}
+function nfmt(value:number) { return Math.round(value).toString(); }
+
 const recipes: Recipe[] = [
   { id: 1, name: "Tortilla de papas", category: "Almuerzo", time: 25, level: "Fácil", ingredients: ["papa", "huevo", "sal"], extras: ["cebolla"], description: "Dorada por fuera, tierna por dentro. Un clásico que nunca falla.", steps: ["Pelá las papas y cortalas en láminas finas.", "Cocinalas en una sartén con un poco de aceite hasta que estén tiernas.", "Batí los huevos con sal y mezclalos con las papas.", "Volcá todo en la sartén y cociná a fuego bajo. Dala vuelta con ayuda de un plato y terminá la cocción."], emoji: "🍳", color: "peach" },
   { id: 2, name: "Papas con huevo", category: "Cena", time: 20, level: "Fácil", ingredients: ["papa", "huevo", "sal"], description: "Simple, rendidor y delicioso para cualquier momento.", steps: ["Cortá las papas en bastones o cubos.", "Freílas o cocinalas al horno hasta que estén doradas.", "Freí los huevos a tu gusto.", "Serví las papas con los huevos y agregá sal."], emoji: "🥔", color: "yellow" },
@@ -386,7 +429,7 @@ export default function Home() {
 
       {installHelp && <div className="install-help-backdrop" onClick={() => setInstallHelp(false)}><section className="install-help" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setInstallHelp(false)}>×</button><h3>Instalá Cocina Mágica</h3><p>Desde el menú de tu navegador elegí <b>“Instalar aplicación”</b> o <b>“Agregar a pantalla principal”</b>. Si todavía no aparece esa opción, probá nuevamente cuando la página termine de cargar.</p><button className="view-recipe" onClick={() => setInstallHelp(false)}>Entendido</button></section></div>}\n      <footer><a className="brand footer-brand" href="#"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><p>Hecho para disfrutar más el momento de cocinar.</p><span>© 2026 COCINA MÁGICA</span></footer>
 
-      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}><img src={recipePhotoFor(active)} alt={`Foto ilustrativa del plato: ${active.name}`} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = fallbackDishPhoto; }} /></div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}{active.servings ? <span>🍽️ Porciones: {active.servings}</span> : null}</div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{active.amounts?.[idx] ?? "A gusto"}</b> {i}</li>)}</ul>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}{active.missing?.length ? <p className="optional-ingredients">Faltantes necesarios: {active.missing.join(", ")}</p> : null}</div><div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
+      {active && <div className="modal-backdrop" role="presentation" onClick={() => setActive(null)}><section className="recipe-modal" role="dialog" aria-modal="true" aria-label={active.name} onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setActive(null)}>×</button><div className={`modal-visual ${active.color}`}><img src={recipePhotoFor(active)} alt={`Foto ilustrativa del plato: ${active.name}`} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = fallbackDishPhoto; }} /></div><span className="recipe-category">{active.category} · {active.level} · {active.time} min</span><h2>{active.name}</h2><p className="modal-description">{active.description}</p><div className="recipe-meta"><span>⏱ Preparación: {active.prepTime ?? active.time} min</span>{active.cookTime ? <span>🔥 Cocción: {active.cookTime} min</span> : null}{active.servings ? <span>🍽️ Porciones: {active.servings}</span> : null}</div><div className="modal-ingredients"><h3>Ingredientes y cantidades</h3><ul>{active.ingredients.map((i, idx) => <li key={i}>✓ <b>{active.amounts?.[idx] ?? "A gusto"}</b> {i}</li>)}</ul>{active.extras?.length ? <p className="optional-ingredients">Opcionales: {active.extras.join(", ")}</p> : null}{active.missing?.length ? <p className="optional-ingredients">Faltantes necesarios: {active.missing.join(", ")}</p> : null}</div>{(() => { const nutrition = nutritionFor(active); return nutrition ? <details className="nutrition-panel"><summary>Nutrición · {nfmt(nutrition.total.kcal)} kcal total · {nfmt(nutrition.perServing.kcal)} kcal/porción{nutrition.partial ? " · parcial" : ""}</summary><div className="nutrition-content"><div className="nutrition-ingredients">{nutrition.rows.map((item) => <span key={item.name}>{item.name} <b>{nfmt(item.kcal)} kcal</b></span>)}</div><div className="nutrition-totals"><b>Por porción</b><span>{nfmt(nutrition.perServing.protein)} g proteínas</span><span>{nfmt(nutrition.perServing.carbs)} g carbohidratos</span><span>{nfmt(nutrition.perServing.fat)} g grasas</span><span>{nfmt(nutrition.perServing.fiber)} g fibra</span></div></div></details> : <div className="nutrition-unavailable">Nutrición: cantidades insuficientes</div>; })()}<div className="steps-head"><h3>¡Vamos paso a paso!</h3><span>{step + 1} de {active.steps.length}</span></div><div className="step-progress"><i style={{ width: `${((step + 1) / active.steps.length) * 100}%` }} /></div><div className="current-step"><span>PASO {step + 1}</span><p>{active.steps[step]}</p></div><div className="modal-actions"><button className="secondary-button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Anterior</button>{step < active.steps.length - 1 ? <button className="view-recipe next-step" onClick={() => setStep((s) => s + 1)}>Siguiente paso →</button> : <button className="view-recipe next-step" onClick={() => setActive(null)}>¡A disfrutar! ✓</button>}</div><button className="modal-share" onClick={() => share(active)}>Compartir receta ↗</button></section></div>}
     </main>
   );
 }
