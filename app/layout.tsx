@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Cocina Mágica App",
-    description: "54.843 recetas del mundo y combinaciones creativas con lo que tenés en casa."
+    description: "54.843 recetas del mundo y combinaciones creativas con lo que tenés en casa.",
     images: [shareImage],
   },
   appleWebApp: { capable: true, title: "Cocina Mágica", statusBarStyle: "default" },
