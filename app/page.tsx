@@ -25,7 +25,7 @@ const visionIngredientMap: Record<string, string> = {
 type Recipe = {
   id: number; name: string; category: string; time: number; level: string;
   ingredients: string[]; amounts?: string[]; extras?: string[]; missing?: string[]; description: string; steps: string[]; prepTime?: number; cookTime?: number; servings?: number;
-  emoji: string; color: string; photo?: string; origin?: string; originDetail?: string; discovery?: boolean; matched?: number; matchedIngredients?: string[];
+  emoji: string; color: string; photo?: string; photoCredit?: string; photoLicense?: string; origin?: string; originDetail?: string; discovery?: boolean; matched?: number; matchedIngredients?: string[];
 };
 
 
@@ -231,8 +231,7 @@ const discoveryRecipePhotos: Record<number, string> = {
 function recipePhotoFor(recipe: Recipe): string {
   // Conserva las fotos propias del catálogo y busca una imagen del plato
   // para las sugerencias creadas dinámicamente con los ingredientes del usuario.
-  return recipe.photo ?? discoveryRecipePhotos[recipe.id] ?? recipePhotos[recipe.id]
-    ?? (recipe.id < 0 ? `/api/recipe-image?name=${encodeURIComponent(recipe.name)}` : "");
+  return recipe.photo ?? discoveryRecipePhotos[recipe.id] ?? recipePhotos[recipe.id] ?? "";
 }
 
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -362,6 +361,7 @@ export default function Home() {
   };
 
   const [generatedRecipes, setGeneratedRecipes] = useState<Recipe[]>([]);
+  const [failedPhotoIds, setFailedPhotoIds] = useState<number[]>([]);
   const [generationRequest, setGenerationRequest] = useState(0);
   const [generationStatus, setGenerationStatus] = useState<"idle" | "loading" | "error">("idle");
   const [generationMessage, setGenerationMessage] = useState("");
@@ -391,7 +391,7 @@ export default function Home() {
         const generated = (payload.recipes || []).map((recipe: {
           name: string; category: string; time: number; level: string; servings: number;
           ingredients: string[]; amounts: string[]; optionalIngredients?: string[];
-          description: string; steps: string[]; emoji?: string;
+          description: string; steps: string[]; emoji?: string; photo?: string; photoCredit?: string; photoLicense?: string;
         }, index: number) => ({
           id: -(index + 1),
           name: recipe.name,
@@ -406,6 +406,9 @@ export default function Home() {
           description: recipe.description,
           steps: recipe.steps,
           emoji: recipe.emoji || "🍽️",
+          photo: recipe.photo,
+          photoCredit: recipe.photoCredit,
+          photoLicense: recipe.photoLicense,
           color: ["peach", "green", "yellow"][index % 3],
         }));
         if (!cancelled) {
@@ -573,8 +576,8 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
         <section className="discovery-section" aria-labelledby="discovery-title">
           <div className="discovery-heading"><div><span className="eyebrow">UN VIAJE POR EL MUNDO</span><h2 id="discovery-title">¡Anímate a descubrir!</h2><p>En cada búsqueda sumamos ideas de otras culturas. Te mostramos qué tenés y qué ingredientes imprescindibles faltan, sin ocultarlos.</p></div><span className="discovery-stamp">🌍</span></div>
           <div className="discovery-grid">
-            {discoveryResults.map((r) => <article className="recipe-card discovery-card" key={r.id}>
-                            <div className="discovery-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" /></div>
+            {discoveryResults.filter((r) => !failedPhotoIds.includes(r.id)).map((r) => <article className="recipe-card discovery-card" key={r.id}>
+                            <div className="discovery-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" onError={(event) => { const image = event.currentTarget; if (image.dataset.photoRetry !== "1") { image.dataset.photoRetry = "1"; image.src = `/api/recipe-image?name=${encodeURIComponent(r.name)}`; } else { setFailedPhotoIds((old) => old.includes(r.id) ? old : [...old, r.id]); } }} /></div>
                             <div className="recipe-info"><span className="recipe-category">ORIGEN · {r.origin}</span><h3>{r.name}</h3><p>{r.originDetail}</p><div className="discovery-match"><b>{r.matched || 0} ingredientes disponibles</b><span>Tenés: {r.matchedIngredients?.join(", ") || "todavía ninguno de esta receta"}</span><span>{r.missing?.length ? `Imprescindibles que faltan: ${r.missing.join(", ")}` : "¡Podés prepararla con lo que tenés!"}</span></div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Descubrir receta <span>→</span></button></div></div>
             </article>)}
           </div>
