@@ -48,6 +48,7 @@ export default function AccountPage() {
           <button disabled={busy} type="submit" style={{ padding: 14, border: 0, borderRadius: 10, color: "white", background: "#a65f32", fontWeight: 700 }}>{busy ? "Procesando..." : mode === "signup" ? "Crear cuenta gratuita" : "Ingresar"}</button>
         </form>
         {message && <p role="status" style={{ marginTop: 16, color: "#80512f" }}>{message}</p>}
+        <p style={{marginTop:18,fontSize:14}}><Link href="/membresia" style={{color:"#92572f"}}>Ver planes y membresías</Link></p>
         <button onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setMessage(""); }} style={{ marginTop: 18, border: 0, background: "transparent", color: "#92572f", textDecoration: "underline" }}>
           {mode === "signup" ? "Ya tengo una cuenta" : "Quiero crear una cuenta"}
         </button>
