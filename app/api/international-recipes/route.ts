@@ -10,7 +10,7 @@ type ArchiveRow = { title?: string; slug?: string; collection?: string; collecti
 const regionMap: Record<string, string> = {
   argentina:"América Latina", chile:"América Latina", mexico:"América Latina", guatemala:"América Latina",
   brazil:"América Latina", "us-louisiana":"América del Norte", "united-kingdom":"Europa", france:"Europa",
-  italy:"Europa", spain:"Europa", portugal:"Europa", germany:"Europa", austria:"Europa", poland:"Europa",
+  italy:"Mediterráneo", spain:"Mediterráneo", portugal:"Mediterráneo", germany:"Europa", austria:"Europa", poland:"Europa",
   czechia:"Europa", denmark:"Europa", finland:"Europa", sweden:"Europa", norway:"Europa",
   netherlands:"Europa", hungary:"Europa", australia:"Oceanía", canada:"América del Norte",
   "american-historical":"América del Norte", china:"Asia", japan:"Asia", india:"Asia",
