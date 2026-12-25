@@ -8,9 +8,9 @@ async function adminClient() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user || user.email?.toLowerCase() !== "elgallegodogonik@gmail.com" || !user.email_confirmed_at) {
-    return { response: NextResponse.json({ error: "Acceso exclusivo de administración." }, { status: 403, headers: { "Cache-Control": "no-store" } }) };
+    return { supabase: null, response: NextResponse.json({ error: "Acceso exclusivo de administración." }, { status: 403, headers: { "Cache-Control": "no-store" } }) };
   }
-  return { supabase };
+  return { supabase, response: null };
 }
 
 export async function GET() {
