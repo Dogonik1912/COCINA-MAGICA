@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { composeRecipes } from "@/lib/recipe-engine";
+import { findRecipePhoto } from "@/lib/recipe-photo";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -105,8 +106,15 @@ export async function POST(request: Request) {
   // credenciales, créditos ni llamadas externas. Cada ingrediente obligatorio sale de la lista.
   const ruleRecipes = composeRecipes(ingredients);
   if (ruleRecipes.length) {
+    // Una propuesta solo se publica cuando Commons confirma una foto del plato,
+    // por título o descripción; nunca se comparte una imagen genérica entre recetas.
+    const photoMatches = await Promise.all(ruleRecipes.map(async (recipe) => ({
+      recipe,
+      photo: await findRecipePhoto(recipe.name)
+    })));
+    const verifiedRecipes = photoMatches.filter((entry): entry is typeof entry & { photo: NonNullable<typeof entry.photo> } => Boolean(entry.photo));
     return NextResponse.json({
-      recipes: ruleRecipes.map((recipe) => ({
+      recipes: verifiedRecipes.map(({ recipe, photo }) => ({
         name: recipe.name,
         category: recipe.category,
         time: recipe.time,
@@ -117,9 +125,13 @@ export async function POST(request: Request) {
         optionalIngredients: recipe.extras,
         description: recipe.description,
         steps: recipe.steps,
-        emoji: recipe.emoji
+        emoji: recipe.emoji,
+        photo: photo.url,
+        photoCredit: photo.credit,
+        photoLicense: photo.license
       })),
-      source: "ingredient-engine"
+      source: "ingredient-engine",
+      message: verifiedRecipes.length ? undefined : "No encontramos una fotografía real y específica verificable para estas combinaciones. No mostramos recetas con imágenes genéricas o dudosas."
     }, { headers: noStoreHeaders });
   }
 
@@ -175,7 +187,14 @@ export async function POST(request: Request) {
     if (!content) throw new Error("La respuesta de IA llegó vacía.");
     const recipes = validateRecipes(JSON.parse(content), ingredients);
     if (!recipes.length) return NextResponse.json({ error: "La IA no pudo crear propuestas que cumplan estrictamente con tus ingredientes." }, { status: 422, headers: noStoreHeaders });
-    return NextResponse.json({ recipes, model: MODEL, generationId: payload.id ?? null }, { headers: noStoreHeaders });
+    const photoMatches = await Promise.all(recipes.map(async (recipe) => ({ recipe, photo: await findRecipePhoto(String(recipe.name)) })));
+    const verifiedRecipes = photoMatches.filter((entry): entry is typeof entry & { photo: NonNullable<typeof entry.photo> } => Boolean(entry.photo));
+    if (!verifiedRecipes.length) return NextResponse.json({ error: "No encontramos fotografías reales y específicas verificables para estas propuestas. No mostramos imágenes genéricas." }, { status: 422, headers: noStoreHeaders });
+    return NextResponse.json({
+      recipes: verifiedRecipes.map(({ recipe, photo }) => ({ ...recipe, photo: photo.url, photoCredit: photo.credit, photoLicense: photo.license })),
+      model: MODEL,
+      generationId: payload.id ?? null
+    }, { headers: noStoreHeaders });
   } catch (error) {
     console.error("Recipe generation failed", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ error: "No pudimos conectar con el motor creativo. Tus ingredientes siguen guardados; intentá nuevamente." }, { status: 502, headers: noStoreHeaders });
