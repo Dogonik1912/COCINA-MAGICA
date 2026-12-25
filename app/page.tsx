@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -375,7 +376,7 @@ export default function Home() {
     supabase.auth.getUser().then((result: { data: { user: { email?: string | null } | null } }) => {
       setIsAdminUser(result.data.user?.email?.toLowerCase() === "elgallegodogonik@gmail.com");
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
       setIsAdminUser(session?.user?.email?.toLowerCase() === "elgallegodogonik@gmail.com");
     });
     return () => subscription.unsubscribe();
