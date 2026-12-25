@@ -372,8 +372,8 @@ export default function Home() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      setIsAdminUser(data.user?.email?.toLowerCase() === "elgallegodogonik@gmail.com");
+    supabase.auth.getUser().then((result: { data: { user: { email?: string | null } | null } }) => {
+      setIsAdminUser(result.data.user?.email?.toLowerCase() === "elgallegodogonik@gmail.com");
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setIsAdminUser(session?.user?.email?.toLowerCase() === "elgallegodogonik@gmail.com");
