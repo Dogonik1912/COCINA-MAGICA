@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@huggingface/transformers": "^3.8.1",
+    "@huggingface/transformers": "^4.3.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
     "next": "15.5.31",
