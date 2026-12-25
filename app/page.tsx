@@ -366,6 +366,20 @@ export default function Home() {
   const [generationRequest, setGenerationRequest] = useState(0);
   const [generationStatus, setGenerationStatus] = useState<"idle" | "loading" | "error">("idle");
   const [generationMessage, setGenerationMessage] = useState("");
+  const [trialAccess, setTrialAccess] = useState<{ authenticated: boolean; premium: boolean; remaining: number; used: number } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/recipe-access", { cache: "no-store" })
+      .then(async (response) => ({ response, payload: await response.json() }))
+      .then(({ response, payload }) => {
+        if (!active) return;
+        if (response.ok) setTrialAccess({ authenticated: true, premium: Boolean(payload.premium), remaining: Number(payload.remaining), used: Number(payload.used) });
+        else setTrialAccess({ authenticated: false, premium: false, remaining: 5, used: 0 });
+      })
+      .catch(() => { if (active) setTrialAccess(null); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!items.length) {
@@ -385,11 +399,18 @@ export default function Home() {
         const response = await fetch("/api/recipes", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ingredients: items }),
+          body: JSON.stringify({ ingredients: items, requestId: crypto.randomUUID() }),
           signal: controller.signal,
         });
         const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "No se pudieron generar las recetas.");
+        if (!response.ok) {
+          if (response.status === 401) setTrialAccess({ authenticated: false, premium: false, remaining: 5, used: 0 });
+          if (response.status === 402 && payload.code === "TRIAL_EXHAUSTED") setTrialAccess({ authenticated: true, premium: false, remaining: 0, used: 5 });
+          throw new Error(payload.error || "No se pudieron generar las recetas.");
+        }
+        fetch("/api/recipe-access", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(access => {
+          if (access) setTrialAccess({ authenticated: true, premium: Boolean(access.premium), remaining: Number(access.remaining), used: Number(access.used) });
+        }).catch(() => undefined);
         const generated = (payload.recipes || []).map((recipe: {
           name: string; category: string; time: number; level: string; servings: number;
           ingredients: string[]; amounts: string[]; optionalIngredients?: string[];
@@ -431,7 +452,7 @@ export default function Home() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [items, generationRequest]);
+  }, [generationRequest]);
 
 
 
@@ -572,6 +593,21 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
       <section className="workspace">
         <div className="section-heading"><div><span className="eyebrow">PRIMER PASO</span><h2>¿Qué tenés en tu cocina?</h2><p>Agregá tus ingredientes y encontramos la receta ideal.</p></div><span className="step-pill">01 / 02</span></div>
         <div className="input-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+            <span style={{ fontSize: 13, color: "#765d4a", fontWeight: 700 }}>
+              {trialAccess?.authenticated
+                ? trialAccess.premium ? "MEMBRESÍA PREMIUM · BUSCADOR ILIMITADO" : `PRUEBAS GRATUITAS · ${trialAccess.remaining} DE 5 DISPONIBLES`
+                : "CREÁ TU CUENTA GRATIS Y RECIBÍ 5 PRUEBAS"}
+            </span>
+            <a href="/cuenta" style={{ color: "#9b6036", fontWeight: 700, fontSize: 13, textDecoration: "underline" }}>
+              {trialAccess?.authenticated ? "Mi cuenta" : "Ingresar / registrarme"}
+            </a>
+          </div>
+          {trialAccess?.authenticated && !trialAccess.premium && trialAccess.remaining === 0 && (
+            <p role="status" style={{ padding: 12, borderRadius: 10, background: "#fff1df", color: "#75451f", fontSize: 14 }}>
+              Ya utilizaste tus 5 pruebas gratuitas. El buscador permanecerá bloqueado hasta que se habilite la contratación de una membresía. Tu cuenta y tu progreso quedan guardados.
+            </p>
+          )}
           <label className="field-label" htmlFor="ingredient">ESCRIBIR INGREDIENTES</label>
           <div className="entry-row"><input id="ingredient" value={entry} onChange={(e) => setEntry(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addIngredient(entry); }} placeholder="Ej.: papa, huevo, tomate..." /><button className="add-button" onClick={() => addIngredient(entry)}>+ Agregar</button></div>
           {ingredientClarification && <div className="detected-list" role="status">
