@@ -79,7 +79,7 @@ async function searchByIngredients(ingredients: string[], collections: Collectio
     })));
     for (const item of batch) for (const row of item.rows) {
       const parsed = parseSections(row.body || "");
-      if (parsed.ingredients.length) rows.push({ row, collection: item.collection, parsed });
+      if (parsed.ingredients.length && parsed.steps.length >= 3) rows.push({ row, collection: item.collection, parsed });
     }
   }
   const ranked = rows.map(({ row, collection, parsed }) => {
