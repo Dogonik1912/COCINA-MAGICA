@@ -559,19 +559,7 @@ export default function Home() {
     // La sección de descubrimiento nunca desaparece: si no hay coincidencias,
     // ofrece inspiración y deja todos los ingredientes imprescindibles como faltantes.
     const pool = withMatches.length ? withMatches : ranked;
-    const chosen: typeof pool = [];
-    const seenOrigins = new Set<string>();
-    for (const recipe of pool) {
-      const region = (recipe.origin || "Otra región").split(",")[0];
-      if (!seenOrigins.has(region)) { chosen.push(recipe); seenOrigins.add(region); }
-      if (chosen.length === 8) break;
-    }
-    if (chosen.length < 8) {
-      for (const recipe of pool) {
-        if (!chosen.some((item) => item.id === recipe.id)) chosen.push(recipe);
-        if (chosen.length === 8) break;
-      }
-    }
+    const chosen: typeof pool = pool;
     const archiveDiscovery = internationalRecipes.filter((recipe) => !results.some((item) => item.id === recipe.id)).map((recipe) => ({
       ...recipe,
       matched: recipe.matched ?? 0,
