@@ -46,8 +46,9 @@ export default function RecetarioPage(){
    setUser(data.user.id);
    const {data:rows}=await supabase.from("user_favorites").select("recipe_id,recipe_data").eq("user_id",data.user.id);
    if(!active||!rows)return;
-   setFavoriteIds(rows.map(row=>String(row.recipe_id)));
-   setFavorites(rows.map(row=>row.recipe_data as Recipe).filter(row=>row&&typeof row.title==="string"));
+   const favoriteRows = rows as Array<{ recipe_id: string | number; recipe_data: Recipe | null }>;
+   setFavoriteIds(favoriteRows.map((row: { recipe_id: string | number })=>String(row.recipe_id)));
+   setFavorites(favoriteRows.map((row: { recipe_data: Recipe | null })=>row.recipe_data).filter((row): row is Recipe=>Boolean(row&&typeof row.title==="string")));
   });
   return()=>{active=false;};
  },[]);
