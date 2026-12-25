@@ -126,6 +126,9 @@ export default function MembershipPage() {
           <strong>{p.status==="pending"?"Pendiente":p.status==="approved"?"Aprobado":p.status==="expired"?"Reserva vencida":"Rechazado"}</strong>
         </div>)}
       </section>}
+      <nav aria-label="Información legal" style={{display:"flex",flexWrap:"wrap",gap:16,marginTop:28,paddingTop:18,borderTop:"1px solid #eee0d1",fontSize:13}}>
+        <Link href="/privacidad">Política de privacidad</Link><Link href="/terminos">Términos y condiciones</Link><Link href="/contacto">Contacto</Link>
+      </nav>
     </section>
   </main>;
 }
