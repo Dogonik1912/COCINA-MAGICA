@@ -56,7 +56,8 @@ function matchesIngredient(line: string, available: string) {
   const a = normalize(line), b = normalize(available);
   if (!a || !b) return false;
   if (a.includes(b) || b.includes(a)) return true;
-  const aliases = ingredientAliases[b] || [];
+  const baseKey = b.replace(/s$/, "");
+  const aliases = ingredientAliases[b] || ingredientAliases[baseKey] || [];
   return aliases.some(alias => a.includes(normalize(alias)));
 }
 
