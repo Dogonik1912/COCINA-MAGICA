@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { composeRecipes } from "@/lib/recipe-engine";
 import { findRecipePhoto } from "@/lib/recipe-photo";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -100,6 +101,32 @@ export async function POST(request: Request) {
   const ingredients = [...new Map(raw.map((x: string) => x.trim()).filter(Boolean).map((x) => [normalize(x), x])).values()];
   if (!ingredients.length || ingredients.some((x) => x.length > 80 || /[\u0000-\u001F\u007F]/.test(x))) {
     return NextResponse.json({ error: "Cada ingrediente debe tener hasta 80 caracteres y ser válido." }, { status: 400, headers: noStoreHeaders });
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return NextResponse.json({ code: "AUTH_REQUIRED", error: "Creá una cuenta gratuita o iniciá sesión para usar tus 5 pruebas." }, { status: 401, headers: noStoreHeaders });
+  }
+  const requestId = (body as { requestId?: unknown }).requestId;
+  if (typeof requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return NextResponse.json({ error: "No pudimos validar esta consulta. Volvé a intentarlo." }, { status: 400, headers: noStoreHeaders });
+  }
+  const { data: accessRows, error: accessError } = await supabase.rpc("claim_recipe_trial", {
+    p_consume: true,
+    p_request_id: requestId
+  });
+  if (accessError || !accessRows?.[0]) {
+    return NextResponse.json({ error: "No pudimos comprobar tu acceso. No se generaron recetas; intentá nuevamente." }, { status: 503, headers: noStoreHeaders });
+  }
+  const access = accessRows[0];
+  if (!access.allowed) {
+    return NextResponse.json({
+      code: "TRIAL_EXHAUSTED",
+      error: "Ya utilizaste tus 5 pruebas gratuitas. Elegí una membresía para seguir usando el buscador.",
+      used: access.used_count,
+      remaining: 0
+    }, { status: 402, headers: noStoreHeaders });
   }
 
   // El motor culinario local es la fuente principal: responde sin depender de IA,
