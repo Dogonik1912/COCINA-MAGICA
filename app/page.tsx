@@ -50,7 +50,7 @@ const nutritionPer100g: Record<string, Nutrition> = {
   porotos:{kcal:127,protein:8.7,carbs:22.8,fat:.5,fiber:6.4}, "maíz blanco":{kcal:365,protein:9.4,carbs:74,fat:4.7,fiber:7.3},
   caldo:{kcal:5,protein:.3,carbs:.5,fat:.1,fiber:0}, hongos:{kcal:22,protein:3.1,carbs:3.3,fat:.3,fiber:1}
 };
-const unitGrams: Record<string, number> = { papa:150, huevo:50, cebolla:110, tomate:120, zanahoria:60, ajo:3, banana:120, manzana:180, pollo:150, carne:150 };
+const unitGrams: Record<string, number> = { papa:150, huevo:50, cebolla:110, tomate:120, zanahoria:60, ajo:3, banana:120, manzana:180, limón:60, pollo:150, carne:150 };
 function nutritionFor(recipe: Recipe) {
   const rows = recipe.ingredients.map((name, index) => {
     const key = name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -72,7 +72,7 @@ function nutritionFor(recipe: Recipe) {
   if (!valid.length) return null;
   const total = valid.reduce((a,r) => ({kcal:a.kcal+r.kcal,protein:a.protein+r.protein,carbs:a.carbs+r.carbs,fat:a.fat+r.fat,fiber:a.fiber+r.fiber}), {kcal:0,protein:0,carbs:0,fat:0,fiber:0});
   const servings = Math.max(1, recipe.servings || 1);
-  return { rows:valid, total, perServing:{kcal:total.kcal/servings,protein:total.protein/servings,carbs:total.carbs/servings,fat:total.fat/servings,fiber:total.fiber/servings}, partial:valid.length !== recipe.ingredients.length };
+  return { rows:valid, total, perServing:{kcal:total.kcal/servings,protein:total.protein/servings,carbs:total.carbs/servings,fat:total.fat/servings,fiber:total.fiber/servings}, partial:valid.length !== recipe.ingredients.length || Boolean(recipe.missing?.length) };
 }
 function nfmt(value:number) { return Math.round(value).toString(); }
 
@@ -372,7 +372,11 @@ export default function Home() {
 
   const discoveryResults = useMemo(() => {
     const ranked = discoveryRecipes.map((r) => {
-      const matched = r.ingredients.filter((ingredient) => items.some((item) => normalize(item) === normalize(ingredient) || normalize(item).includes(normalize(ingredient)) || normalize(ingredient).includes(normalize(item))));
+      const matched = r.ingredients.filter((ingredient) => items.some((item) => {
+        const itemKey = normalize(item), ingredientKey = normalize(ingredient);
+        const exactOnly = /melaza de granada|crema agria|masala tandoori|limon confitado|berbere|fecula de maiz/.test(ingredientKey);
+        return exactOnly ? itemKey === ingredientKey : itemKey === ingredientKey || itemKey.includes(ingredientKey) || ingredientKey.includes(itemKey);
+      }));
       const missing = r.ingredients.filter((ingredient) => !matched.includes(ingredient));
       return { ...r, matched: matched.length, matchedIngredients: matched, missing };
     });
