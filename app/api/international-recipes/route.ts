@@ -92,9 +92,10 @@ async function searchByIngredients(ingredients: string[], collections: Collectio
     const title = item.row.title || "Receta internacional";
     const row = item.row;
     const mealText = normalize(`${title} ${item.parsed.ingredients.join(" ")}`);
-    const breakfast = /breakfast|pancake|waffle|porridge|omelet|omelette|scrambled egg|french toast|pancake|crepe|desayuno|panqueque|tostada|granola|muesli/.test(mealText);
-    const snack = /cake|cookie|biscuit|pastry|dessert|pudding|sweet|tart|muffin|scone|brownie|merienda|torta|budin|galleta|bizcocho|pastel|donut|doughnut|jam|marmalade|tea time/.test(mealText);
-    const category = breakfast ? "Desayuno" : snack ? "Merienda" : "Almuerzo y Cena";
+    const breakfast = /breakfast|pancake|waffle|porridge|omelet|omelette|scrambled egg|french toast|crepe|desayuno|panqueque|tostada|granola|muesli/.test(mealText);
+    const dessert = /dessert|pudding|sweet course|cake|cookie|biscuit|tart|muffin|scone|brownie|torta|budin|galleta|bizcocho|pastel|donut|doughnut|ice cream|custard|flan|gelatin|jelly|compote|merengue|cheesecake|pie sweet/.test(mealText);
+    const snack = /merienda|tea time|jam|marmalade|sandwich|scone/.test(mealText);
+    const category = breakfast ? "Desayuno" : dessert ? "Postres" : snack ? "Merienda" : "Almuerzo y Cena";
     return {
       id: `archive:${row.collection || item.collection.slug}:${row.slug || index}`,
       name: title,
@@ -118,7 +119,7 @@ async function searchByIngredients(ingredients: string[], collections: Collectio
       sourceUrl: row.source_url || "",
       sourceLicense: row.license || "Consultar fuente",
       historical: true,
-      mealSlots: category === "Almuerzo y Cena" ? ["Almuerzo", "Cena"] : [category]
+      mealSlots: category === "Almuerzo y Cena" ? ["Almuerzo", "Cena"] : category === "Postres" ? ["Postres"] : category === "Merienda" ? ["Merienda", "Postres"] : [category]
     };
   });
 }
