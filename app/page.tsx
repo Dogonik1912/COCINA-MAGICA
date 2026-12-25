@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import ProductRecognition from "../components/product-recognition";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -367,57 +366,6 @@ export default function Home() {
             <button className="clear-button" onClick={() => setIngredientClarification(null)}>No es ninguno</button>
           </div>}
           <div className="suggestion-row"><span>Ideas:</span>{suggestions.slice(0, 8).map((s) => <button key={s} className="suggestion" onClick={() => addIngredient(s)}>{s}</button>)}</div>
-          <div className="divider-label"><span></span>O TAMBIÉN<span></span></div>
-          <button className="photo-button" onClick={() => fileRef.current?.click()}><span className="photo-icon">▧</span><span><b>Fotografiar ingredientes</b><small>Elegí una foto de tu galería</small></span><span className="photo-arrow">↗</span></button>
-          <input ref={fileRef} type="file" accept="image/*" capture="environment" className="visually-hidden" onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            setPhotoName(file.name);
-            setDetectedItems([]);
-            setVisionStatus("loading");
-            setVisionMessage("Preparando el reconocimiento en este dispositivo. La primera carga puede tardar porque descarga el modelo abierto.");
-            const previewUrl = URL.createObjectURL(file);
-            setPhotoPreview(previewUrl);
-            try {
-              if (!detectorRef.current) {
-                const { pipeline, env } = await import("@huggingface/transformers");
-                env.allowLocalModels = false;
-                env.useBrowserCache = true;
-                const createDetector = pipeline as unknown as (task: "object-detection", model: string, options?: Record<string, unknown>) => Promise<VisionDetector>;
-                try {
-                  detectorRef.current = await createDetector("object-detection", "Xenova/yolos-tiny", { device: "webgpu", dtype: "q8" });
-                } catch {
-                  detectorRef.current = await createDetector("object-detection", "Xenova/yolos-tiny", { dtype: "q8" });
-                }
-              }
-              const detections = await detectorRef.current(previewUrl, { threshold: 0.28 });
-              const mapped = new Map<string, number>();
-              for (const detection of detections) {
-                const ingredient = visionIngredientMap[detection.label.toLowerCase()];
-                if (ingredient && detection.score >= 0.28) mapped.set(ingredient, Math.max(mapped.get(ingredient) ?? 0, detection.score));
-              }
-              const found = [...mapped.entries()].map(([name, score]) => ({ name, score })).sort((a, b) => b.score - a.score);
-              setDetectedItems(found);
-              if (found.length) {
-                setItems((old) => [...old, ...found.map((x) => x.name).filter((name) => !old.some((x) => normalize(x) === normalize(name)))]);
-                setVisionStatus("ready");
-                setVisionMessage("Reconocimiento inicial terminado. La foto se procesa en este dispositivo. Este modelo reconoce una lista limitada de alimentos visibles; no identifica de forma fiable leche, huevos, carnes ni el contenido de envases. Revisá y completá la lista.");
-              } else {
-                setVisionStatus("ready");
-                setVisionMessage("No se reconocieron alimentos compatibles con el catálogo visual. Probá otra foto con buena luz y los alimentos separados, o agregalos manualmente.");
-              }
-            } catch (error) {
-              console.error("Error de reconocimiento visual", error);
-              setVisionStatus("error");
-              setVisionMessage("No se pudo cargar el modelo de reconocimiento. Podés seguir usando el ingreso manual; revisá la conexión e intentá otra vez.");
-            }
-          }}/>
-          {photoPreview && <img className="fridge-preview" src={photoPreview} alt="Foto del interior de la nevera" />}
-          {photoName && <p className="photo-note">Foto analizada: <b>{photoName}</b></p>}
-          {visionStatus === "loading" && <p className="vision-status">◌ {visionMessage}</p>}
-          {visionStatus !== "loading" && visionMessage && <p className={`vision-status ${visionStatus}`}>{visionMessage}</p>}
-          {detectedItems.length > 0 && <div className="detected-list"><b>ALIMENTOS RECONOCIDOS</b><div className="detected-chips">{detectedItems.map((item) => <span key={item.name}>{item.name} · {Math.round(item.score * 100)}%</span>)}</div><small>La confianza es orientativa. Confirmá que cada alimento esté realmente en la nevera.</small></div>}
-          <ProductRecognition onAdd={addIngredient} />
           {items.length > 0 && <div className="ingredient-list"><div className="chips-title">TUS INGREDIENTES <span>{items.length}</span></div><div className="chips">{items.map((item) => <button key={item} className="chip" onClick={() => setItems((old) => old.filter((x) => x !== item))}>{item} <b>×</b></button>)}</div><button className="clear-button" onClick={() => setItems([])}>Limpiar lista</button></div>}
           <button className="search-button" disabled={generationStatus === "loading"} onClick={() => { if (entry.trim()) addIngredient(entry); if (items.length || entry.trim()) setGenerationRequest((value) => value + 1); window.setTimeout(() => document.getElementById("recipes")?.scrollIntoView({ behavior: "smooth" }), 80); }}>✦ &nbsp; {generationStatus === "loading" ? "BUSCANDO PREPARACIONES..." : "¿QUÉ PUEDO COCINAR SIN COMPRAR NADA?"}</button>
         </div>
