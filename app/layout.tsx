@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import RegisterServiceWorker from "./register-sw";
+import Script from "next/script";
 
 const shareImage = "https://cocina-magica.vercel.app/images/cocina-magica-header.webp";
 
@@ -43,6 +44,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="es-AR">
       <body>
+        <Script
+          id="google-adsense-account"
+          async
+          strategy="beforeInteractive"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4641503862877329"
+          crossOrigin="anonymous"
+        />
         <RegisterServiceWorker />
         {children}
       </body>
