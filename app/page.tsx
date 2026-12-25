@@ -564,9 +564,9 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
 
   const shareApp = async () => {
     const url = "https://cocina-magica.vercel.app/";
-    const text = "Descubrí qué cocinar con lo que tenés en casa en Cocina Mágica.";
+    const text = "Cocina Mágica: descubrí recetas con los ingredientes que ya tenés en casa, explorá un recetario variado y encontrá ideas para cada comida.";
     if (navigator.share) {
-      try { await navigator.share({ title: "Cocina Mágica", text, url }); } catch {}
+      try { await navigator.share({ title: "Cocina Mágica App", text, url }); } catch {}
     } else {
       window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank");
     }
@@ -576,7 +576,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
     <main>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Cocina Mágica inicio"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a>
-        <div className="header-actions"><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
+        <div className="header-actions"><a className="install-app" href="/membresia" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Membresías</a><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
       </header>
 
       <section className="hero">
@@ -605,7 +605,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
           </div>
           {trialAccess?.authenticated && !trialAccess.premium && trialAccess.remaining === 0 && (
             <p role="status" style={{ padding: 12, borderRadius: 10, background: "#fff1df", color: "#75451f", fontSize: 14 }}>
-              Ya utilizaste tus 5 pruebas gratuitas. El buscador permanecerá bloqueado hasta que se habilite la contratación de una membresía. Tu cuenta y tu progreso quedan guardados.
+              Ya utilizaste tus 5 pruebas gratuitas. El buscador está listo para continuar con una membresía. Tu cuenta y tu progreso quedan guardados. <a href="/membresia" style={{color:"#9b6036",fontWeight:800}}>Ver membresías</a>.
             </p>
           )}
           <label className="field-label" htmlFor="ingredient">ESCRIBIR INGREDIENTES</label>
