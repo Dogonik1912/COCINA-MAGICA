@@ -202,3 +202,42 @@
 .discovery-visual{height:155px;min-height:155px;position:relative;overflow:hidden;background:#dceef4}
 .discovery-visual .recipe-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media(max-width:480px){.recipe-visual,.discovery-visual{height:112px;min-height:112px}}
+
+
+/* Fotos de recetas ampliadas: lectura visual clara en tarjetas y detalle */
+.recipe-visual,.discovery-visual{
+  height:260px!important;
+  min-height:260px!important;
+}
+.recipe-visual .recipe-photo,.discovery-visual .recipe-photo{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+}
+.modal-recipe-photo{
+  height:360px!important;
+  max-height:55vh;
+  object-fit:contain!important;
+  background:#dceef4;
+}
+@media(max-width:760px){
+  .recipe-visual,.discovery-visual{
+    height:220px!important;
+    min-height:220px!important;
+  }
+  .modal-recipe-photo{
+    height:280px!important;
+    max-height:48vh;
+  }
+}
+@media(max-width:480px){
+  .recipe-visual,.discovery-visual{
+    height:190px!important;
+    min-height:190px!important;
+  }
+  .modal-recipe-photo{
+    height:240px!important;
+    max-height:42vh;
+  }
+}
