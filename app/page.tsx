@@ -242,8 +242,8 @@ function mealSlotsFor(recipe: Recipe): string[] {
   const category = normalize(recipe.category || "");
   const name = normalize(recipe.name || "");
   if (/desayuno|breakfast/.test(category) || /pancake|waffle|porridge|granola|muesli|omelette|omelet|tostada|panqueque|cereal|french toast/.test(name)) return ["Desayuno"];
-  if (/merienda/.test(category) || /cake|cookie|biscuit|pastry|dessert|pudding|sweet|tart|muffin|scone|brownie|budin|galleta|bizcocho|pastel|donut|doughnut|jam|marmalade/.test(name)) return ["Merienda"];
-  if (/postre|dessert/.test(category)) return ["Postres"];
+  if (/postre|dessert/.test(category) || /cake|cookie|biscuit|dessert|pudding|tart|brownie|budin|galleta|bizcocho|pastel|donut|doughnut|ice cream|flan|cheesecake|merengue/.test(name)) return ["Postres"];
+  if (/merienda/.test(category) || /pastry|muffin|scone|jam|marmalade/.test(name)) return ["Merienda", "Postres"];
   return ["Almuerzo", "Cena"];
 }
 
