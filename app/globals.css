@@ -171,3 +171,24 @@
 .servings-control>div{display:flex;align-items:center;gap:7px}
 .servings-control button{width:29px;height:29px;border:0;border-radius:7px;background:#d8f0f8;color:#173b4b;font-size:18px;font-weight:800}
 .servings-control input{width:48px;height:29px;border:1px solid #d8f0f8;border-radius:7px;background:#fff;color:#172b35;text-align:center;font-weight:800;font-size:13px}
+
+
+/* Sección internacional "Anímate a descubrir" */
+.discovery-section{margin-top:34px;padding:24px;border:1px solid #b9e2ef;border-radius:22px;background:linear-gradient(145deg,#eaf8fc,#d5eff7)}
+.discovery-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.discovery-heading h2{margin:5px 0;font-size:clamp(25px,4vw,34px);color:#132d39}
+.discovery-heading p{max-width:720px;margin:0;color:#345563;font-size:13px;line-height:1.55}
+.discovery-stamp{font-size:42px}
+.discovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.discovery-card{overflow:hidden}
+.discovery-card .recipe-info{background:#fff}
+.discovery-card .recipe-category{color:#176b89}
+.discovery-visual{position:relative;display:grid;place-items:center;min-height:150px}
+.photo-pending{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;height:100%;min-height:150px;padding:16px;color:#173b4b;text-align:center}
+.photo-pending span{font-size:48px}
+.photo-pending b{max-width:210px;font-size:10px;letter-spacing:.04em}
+.discovery-match{display:flex;flex-direction:column;gap:5px;margin-top:12px;padding:10px;border-radius:10px;background:#eaf8fc;color:#173b4b;font-size:11px}
+.discovery-match span{line-height:1.4}
+.recipe-origin{display:flex;flex-direction:column;gap:5px;margin:12px 0;padding:12px;border-radius:10px;background:#d8f0f8;color:#173b4b;font-size:12px}
+.recipe-origin span{line-height:1.5}
+@media(max-width:600px){.discovery-section{padding:16px}.discovery-heading{align-items:flex-start}.discovery-stamp{font-size:30px}.discovery-grid{grid-template-columns:1fr 1fr;gap:10px}.discovery-card .recipe-info{padding:10px}.discovery-card h3{font-size:13px}.discovery-match{font-size:10px}}
