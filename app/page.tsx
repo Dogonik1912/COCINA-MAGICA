@@ -596,7 +596,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
 
   const shareApp = async () => {
     const url = "https://cocina-magica.vercel.app/";
-    const text = "Cocina Mágica: descubrí recetas con los ingredientes que ya tenés en casa, explorá un recetario variado y encontrá ideas para cada comida.";
+    const text = "Cocina Mágica: explorá 54.843 recetas históricas de cocinas del mundo y descubrí innumerables combinaciones con los ingredientes que ya tenés en casa. ¡Encontrá qué cocinar cada día!";
     if (navigator.share) {
       try { await navigator.share({ title: "Cocina Mágica App", text, url }); } catch {}
     } else {
@@ -616,7 +616,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
         <div className="hero-copy">
           <span className="eyebrow"><i /> TU COCINA, TU MAGIA</span>
           <h1>¿Qué cocinamos<br/><em>hoy?</em></h1>
-          <p>Contanos qué tenés en casa y te damos ideas ricas para aprovecharlo.</p>
+          <p>Explorá 54.843 recetas históricas de cocinas del mundo y descubrí innumerables combinaciones posibles con los ingredientes que tenés en casa.</p>
           <div className="hero-tags"><strong>✦ Sin complicarte</strong><strong>✦ Sin gastar de más</strong></div>
         </div>
         
