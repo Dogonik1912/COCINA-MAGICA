@@ -197,14 +197,14 @@ export function composeRecipes(input: string[]): GeneratedRecipe[] {
     add(build(items, "Preparación sencilla de " + x, "Cena", 15, "🍽️", "green", ["Elegí la técnica adecuada para este alimento: servir crudo si es apto, hervir, cocinar al vapor, saltear o llevar al horno según corresponda.", "Condimentá solo con lo que figura en tu lista."], withSeason([x])));
   }
 
-  // Selección equilibrada: alterna ingredientes, categorías y técnicas para que
-  // un ingrediente con muchas variantes no oculte las ideas posibles con los demás.
+  // Orden equilibrado: alterna ingredientes, categorías y técnicas sin imponer
+  // un tope fijo de resultados; devuelve todas las propuestas válidas del motor.
   const pool = out.filter((r) => r.ingredients.length > 0 && r.ingredients.every((x) => items.some((i) => norm(i) === norm(x))));
   const chosen: GeneratedRecipe[] = [];
   const ingredientUse = new Map<string, number>();
   const categoryUse = new Map<string, number>();
   const techniqueUse = new Set<string>();
-  while (pool.length && chosen.length < 8) {
+  while (pool.length) {
     let bestIndex = 0;
     let bestScore = -1;
     pool.forEach((r, index) => {

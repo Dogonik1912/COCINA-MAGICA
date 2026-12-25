@@ -535,7 +535,7 @@ export default function Home() {
       .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
       .sort((a, b) => b.matched - a.matched || a.time - b.time);
     const personal = [...generatedRecipes, ...internationalRecipes]
-      .filter((r) => category === "Todas" || r.category === category)
+      .filter((r) => category === "Todas" || mealSlotsFor(r).includes(category))
       .filter((r) => level === "Todos" || r.level === level || (level === "Alta" && r.level === "Avanzado"))
       .map((r) => ({ ...r, matched: r.matched ?? r.ingredients.length, missing: r.missing ?? [] }))
       .filter((r) => !onlyAvailable || !r.missing?.length);

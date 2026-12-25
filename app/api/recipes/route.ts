@@ -133,22 +133,10 @@ export async function POST(request: Request) {
   // credenciales, créditos ni llamadas externas. Cada ingrediente obligatorio sale de la lista.
   const ruleRecipes = composeRecipes(ingredients);
   if (ruleRecipes.length) {
-    // Una propuesta solo se publica cuando Commons confirma una foto del plato,
-    // por título o descripción; nunca se comparte una imagen genérica entre recetas.
-    const photoMatches = await Promise.all(ruleRecipes.map(async (recipe) => ({
-      recipe,
-      photo: await findRecipePhoto(recipe.name)
-    })));
-    const usedPhotoUrls = new Set<string>();
-    const verifiedRecipes = photoMatches.filter((entry): entry is typeof entry & { photo: NonNullable<typeof entry.photo> } => {
-      if (!entry.photo) return false;
-      const uniqueUrl = entry.photo.url.split(/[?#]/)[0];
-      if (usedPhotoUrls.has(uniqueUrl)) return false;
-      usedPhotoUrls.add(uniqueUrl);
-      return true;
-    });
+    // La falta de una fotografía no elimina una receta válida. La imagen se
+    // resuelve de forma independiente desde la interfaz, sin inventar fotos.
     return NextResponse.json({
-      recipes: verifiedRecipes.map(({ recipe, photo }) => ({
+      recipes: ruleRecipes.map((recipe) => ({
         name: recipe.name,
         category: recipe.category,
         time: recipe.time,
@@ -160,12 +148,12 @@ export async function POST(request: Request) {
         description: recipe.description,
         steps: recipe.steps,
         emoji: recipe.emoji,
-        photo: photo.url,
-        photoCredit: photo.credit,
-        photoLicense: photo.license
+        photo: undefined,
+        photoCredit: undefined,
+        photoLicense: undefined
       })),
       source: "ingredient-engine",
-      message: verifiedRecipes.length ? undefined : "No encontramos una fotografía real y específica verificable para estas combinaciones. No mostramos recetas con imágenes genéricas o dudosas."
+      message: undefined
     }, { headers: noStoreHeaders });
   }
 
