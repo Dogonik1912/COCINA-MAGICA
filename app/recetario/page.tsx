@@ -38,7 +38,7 @@ export default function RecetarioPage(){
   let active=true;
   fetch("/api/international-recipes").then(r=>r.json()).then(data=>{if(active&&data.collections)setCollections(data.collections);else if(active)setError(data.error||"No se pudo cargar el índice.");}).catch(()=>active&&setError("No se pudo conectar con el recetario."));
   const supabase=createClient();
-  supabase.auth.getUser().then(async ({data})=>{
+  supabase.auth.getUser().then(async (result: { data: { user: { id: string } | null } })=>{\n   const data=result.data;
    if(!active||!data.user)return;
    setUser(data.user.id);
    const {data:rows}=await supabase.from("user_favorites").select("recipe_id,recipe_data").eq("user_id",data.user.id);
