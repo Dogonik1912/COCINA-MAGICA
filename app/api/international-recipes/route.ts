@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findRecipePhoto } from "@/lib/recipe-photo";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
@@ -87,14 +86,15 @@ async function searchByIngredients(ingredients: string[], collections: Collectio
     const missing = parsed.ingredients.filter(line => !matched.includes(line));
     return { row, collection, parsed, matched, missing, score: matched.length / Math.max(1, parsed.ingredients.length) };
   }).filter(item => item.matched.length > 0 && item.score >= 0.25)
-    .sort((a, b) => b.score - a.score || b.matched.length - a.matched.length)
-    .slice(0, 8);
+    .sort((a, b) => b.score - a.score || b.matched.length - a.matched.length);
 
-  const withPhotos = await Promise.all(ranked.map(async (item, index) => {
+  return ranked.map((item, index) => {
     const title = item.row.title || "Receta internacional";
-    const photo = await findRecipePhoto(title);
-    if (!photo) return null;
     const row = item.row;
+    const mealText = normalize(`${title} ${item.parsed.ingredients.join(" ")}`);
+    const breakfast = /breakfast|pancake|waffle|porridge|omelet|omelette|scrambled egg|french toast|pancake|crepe|desayuno|panqueque|tostada|granola|muesli/.test(mealText);
+    const snack = /cake|cookie|biscuit|pastry|dessert|pudding|sweet|tart|muffin|scone|brownie|merienda|torta|budin|galleta|bizcocho|pastel|donut|doughnut|jam|marmalade|tea time/.test(mealText);
+    const category = breakfast ? "Desayuno" : snack ? "Merienda" : "Almuerzo y Cena";
     return {
       id: `archive:${row.collection || item.collection.slug}:${row.slug || index}`,
       name: title,
@@ -112,17 +112,15 @@ async function searchByIngredients(ingredients: string[], collections: Collectio
       steps: item.parsed.steps,
       emoji: "🌍",
       color: "peach",
-      photo: photo.url,
-      photoCredit: photo.credit,
-      photoLicense: photo.license,
+      photo: "",
       origin: item.collection.name,
       originDetail: `Fuente: ${row.source_title || "archivo histórico"}.`,
       sourceUrl: row.source_url || "",
       sourceLicense: row.license || "Consultar fuente",
-      historical: true
+      historical: true,
+      mealSlots: category === "Almuerzo y Cena" ? ["Almuerzo", "Cena"] : [category]
     };
-  }));
-  return withPhotos.filter((item): item is NonNullable<typeof item> => Boolean(item));
+  });
 }
 
 export async function GET(request: NextRequest) {
