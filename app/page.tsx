@@ -364,6 +364,7 @@ export default function Home() {
   };
 
   const [generatedRecipes, setGeneratedRecipes] = useState<Recipe[]>([]);
+  const [internationalRecipes, setInternationalRecipes] = useState<Recipe[]>([]);
   const [failedPhotoIds, setFailedPhotoIds] = useState<number[]>([]);
   const [generationRequest, setGenerationRequest] = useState(0);
   const [generationStatus, setGenerationStatus] = useState<"idle" | "loading" | "error">("idle");
@@ -423,10 +424,35 @@ export default function Home() {
     let cancelled = false;
     const controller = new AbortController();
     setGeneratedRecipes([]);
+    setInternationalRecipes([]);
     setFailedPhotoIds([]);
     setGenerationStatus("loading");
     setGenerationMessage("Estamos buscando preparaciones posibles con los ingredientes que ingresaste...");
     const timer = window.setTimeout(async () => {
+      // El recetario histórico se consulta en paralelo con el motor propio: así la búsqueda
+      // también encuentra platos reales de otras culturas usando los ingredientes disponibles.
+      fetch("/api/international-recipes?ingredients=" + encodeURIComponent(items.join(",")), { signal: controller.signal })
+        .then((response) => response.ok ? response.json() : null)
+        .then((payload) => {
+          if (cancelled || !payload?.recipes) return;
+          const archive = payload.recipes.map((recipe: {
+            name: string; category: string; time: number; level: string; servings: number;
+            ingredients: string[]; amounts: string[]; extras?: string[]; missing?: string[];
+            matched?: number; matchedIngredients?: string[]; description: string; steps: string[];
+            emoji?: string; photo?: string; photoCredit?: string; photoLicense?: string;
+            origin?: string; originDetail?: string;
+          }, index: number): Recipe => ({
+            id: -(10000 + index), name: recipe.name, category: recipe.category, time: recipe.time,
+            level: recipe.level, servings: recipe.servings, ingredients: recipe.ingredients,
+            amounts: recipe.amounts, extras: recipe.extras || [], missing: recipe.missing || [],
+            matched: recipe.matched || 0, matchedIngredients: recipe.matchedIngredients || [],
+            description: recipe.description, steps: recipe.steps, emoji: recipe.emoji || "🌍",
+            photo: recipe.photo, photoCredit: recipe.photoCredit, photoLicense: recipe.photoLicense,
+            origin: recipe.origin, originDetail: recipe.originDetail, discovery: true, color: "peach"
+          }));
+          setInternationalRecipes(archive);
+        })
+        .catch(() => undefined);
       try {
         const response = await fetch("/api/recipes", {
           method: "POST",
@@ -498,15 +524,16 @@ export default function Home() {
       .filter((r) => level === "Todos" || r.level === level || (level === "Alta" && r.level === "Avanzado"))
       .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
       .sort((a, b) => b.matched - a.matched || a.time - b.time);
-    const personal = generatedRecipes
+    const personal = [...generatedRecipes, ...internationalRecipes]
       .filter((r) => category === "Todas" || r.category === category)
-      .filter((r) => level === "Todos" || r.level === level)
-      .map((r) => ({ ...r, matched: r.ingredients.length, missing: [] }));
+      .filter((r) => level === "Todos" || r.level === level || (level === "Alta" && r.level === "Avanzado"))
+      .map((r) => ({ ...r, matched: r.matched ?? r.ingredients.length, missing: r.missing ?? [] }))
+      .filter((r) => !onlyAvailable || !r.missing?.length);
     // With entered ingredients, show only recipes composed from that exact basket.
     // The fixed inspiration catalog is shown only before the user starts entering ingredients.
     return items.length ? personal : catalog;
 
-  }, [items, category, level, onlyAvailable, generatedRecipes]);
+  }, [items, category, level, onlyAvailable, generatedRecipes, internationalRecipes]);
 
   const discoveryResults = useMemo(() => {
     const ranked = discoveryRecipes.map((r) => {
@@ -535,8 +562,15 @@ export default function Home() {
         if (chosen.length === 8) break;
       }
     }
-    return chosen;
-  }, [items]);
+    const archiveDiscovery = internationalRecipes.map((recipe) => ({
+      ...recipe,
+      matched: recipe.matched ?? 0,
+      matchedIngredients: recipe.matchedIngredients ?? [],
+      missing: recipe.missing ?? []
+    }));
+    const merged = [...archiveDiscovery, ...chosen];
+    return merged.filter((recipe, index) => merged.findIndex((item) => item.id === recipe.id) === index).slice(0, 8);
+  }, [items, internationalRecipes]);
 
   // Un mismo archivo fotográfico no puede representar dos platos en las propuestas visibles.
   // Las recetas sin foto asignada usan la búsqueda específica; si tampoco hay coincidencia,
@@ -655,13 +689,13 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
       </section>
 
       <section className="recipes-section" id="recipes">
-        <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p>{generationMessage && <p className={generationStatus === "error" ? "vision-status error" : "vision-status"}>{generationMessage}</p>}</div><span className="recipe-count">{visibleResults.length} recetas</span></div>
+        <div className="section-heading recipe-heading"><div><span className="eyebrow">SEGUNDO PASO</span><h2>Encontrá tu próxima receta</h2><p>{items.length ? `Ideas del motor inteligente y del recetario mundial según tus ${items.length} ingredientes` : "Explorá ideas para inspirarte y empezá a sumar ingredientes."}</p>{generationMessage && <p className={generationStatus === "error" ? "vision-status error" : "vision-status"}>{generationMessage}</p>}</div><span className="recipe-count">{visibleResults.length} recetas</span></div>
         <div className="filters"><div className="categories">{["Todas", "Desayuno", "Almuerzo", "Merienda", "Cena", "Postres", "Entradas", "Bebidas"].map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "category active" : "category"}>{c}</button>)}</div><label className="available-toggle"><input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)}/><span className="switch"></span>Solo con lo que tengo</label></div>
         <div className="level-filters" aria-label="Filtrar por dificultad">{["Todos", "Muy fácil", "Fácil", "Intermedio", "Alta"].map((v) => <button key={v} className={level === v ? "level-chip selected" : "level-chip"} onClick={() => setLevel(v)}>{v}</button>)}</div>
         <div className="recipe-grid">
           {results.map((r) => <article className="recipe-card" key={r.id}>
                         <div className="recipe-visual"><img className="recipe-photo" src={recipePhotoFor(r)} alt={r.name} loading="lazy" onError={(event) => { const image = event.currentTarget; if (image.dataset.photoRetry !== "1") { image.dataset.photoRetry = "1"; image.src = `/api/recipe-image?name=${encodeURIComponent(r.name)}`; } else { setFailedPhotoIds((old) => old.includes(r.id) ? old : [...old, r.id]); } }} /></div>
-                        <div className="recipe-info"><span className="recipe-category">{r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
+                        <div className="recipe-info"><span className="recipe-category">{r.origin ? `RECETA INTERNACIONAL · ${r.origin}` : r.id < 0 ? `RECETA PERSONALIZADA · ${r.category} · ${r.level}` : `${r.category} · ${r.level}`}</span><h3>{r.name}</h3><p>{r.description}</p><div className="match-row"><span>✓ {r.id < 0 ? `${r.ingredients.length} ingredientes utilizados` : items.length ? `${r.matched} ingredientes` : "Ideal para probar"}</span>{r.id < 0 ? <small>{r.extras?.length ? `Opcionales: ${r.extras.join(", ")}` : "Con tus ingredientes"}</small> : r.extras?.length ? <small>Opcional: {r.extras.join(", ")}</small> : <small>Sin extras</small>}</div><div className="card-actions"><button className="view-recipe" onClick={() => startRecipe(r)}>Ver receta <span>→</span></button><button className="share-button" aria-label="Compartir receta" onClick={() => share(r)}>↗</button></div></div>
           </article>)}
         </div>
         {visibleResults.length === 0 && generationStatus !== "loading" && <div className="empty-state"><span>🥕</span><h3>Todavía no encontramos coincidencias</h3><p>Todavía no hay una combinación culinaria coherente para todos esos ingredientes. Probá revisar la lista o sumar un ingrediente que los una.</p></div>}
