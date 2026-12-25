@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Cocina Mágica",
   description: "Cocina Mágica convierte los ingredientes que tenés en casa en ideas de recetas. Explorá un recetario variado, descubrí platos nuevos y encontrá qué cocinar cada día.",
   applicationName: "Cocina Mágica",
+  other: { "google-adsense-account": "ca-pub-4641503862877329" },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
