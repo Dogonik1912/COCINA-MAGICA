@@ -164,3 +164,10 @@
 .nutrition-totals>b{font-size:10px;color:#101d24}
 .nutrition-totals span{font-weight:700}
 .nutrition-unavailable{margin:10px 0;padding:8px 10px;background:#438eaa;border-radius:9px;color:#fff;font-size:10px}
+
+/* Selector compacto de comensales */
+.servings-control{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:9px 12px;border-radius:10px;background:#438eaa;border:1px solid #b9e2ef}
+.servings-control label{font-size:10px;font-weight:900;letter-spacing:.1em;color:#fff}
+.servings-control>div{display:flex;align-items:center;gap:7px}
+.servings-control button{width:29px;height:29px;border:0;border-radius:7px;background:#d8f0f8;color:#173b4b;font-size:18px;font-weight:800}
+.servings-control input{width:48px;height:29px;border:1px solid #d8f0f8;border-radius:7px;background:#fff;color:#172b35;text-align:center;font-weight:800;font-size:13px}
