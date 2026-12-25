@@ -27,7 +27,7 @@ const visionIngredientMap: Record<string, string> = {
 type Recipe = {
   id: number; name: string; category: string; time: number; level: string;
   ingredients: string[]; amounts?: string[]; extras?: string[]; missing?: string[]; description: string; steps: string[]; prepTime?: number; cookTime?: number; servings?: number;
-  emoji: string; color: string; photo?: string; photoCredit?: string; photoLicense?: string; origin?: string; originDetail?: string; discovery?: boolean; matched?: number; matchedIngredients?: string[];
+  emoji: string; color: string; photo?: string; photoCredit?: string; photoLicense?: string; origin?: string; originDetail?: string; discovery?: boolean; matched?: number; matchedIngredients?: string[]; mealSlots?: string[];
 };
 
 
@@ -237,6 +237,16 @@ function recipePhotoFor(recipe: Recipe): string {
     ?? `/api/recipe-image?name=${encodeURIComponent(recipe.name)}`;
 }
 
+function mealSlotsFor(recipe: Recipe): string[] {
+  if (recipe.mealSlots?.length) return recipe.mealSlots;
+  const category = normalize(recipe.category || "");
+  const name = normalize(recipe.name || "");
+  if (/desayuno|breakfast/.test(category) || /pancake|waffle|porridge|granola|muesli|omelette|omelet|tostada|panqueque|cereal|french toast/.test(name)) return ["Desayuno"];
+  if (/merienda/.test(category) || /cake|cookie|biscuit|pastry|dessert|pudding|sweet|tart|muffin|scone|brownie|budin|galleta|bizcocho|pastel|donut|doughnut|jam|marmalade/.test(name)) return ["Merienda"];
+  if (/postre|dessert/.test(category)) return ["Postres"];
+  return ["Almuerzo", "Cena"];
+}
+
 const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const suggestions = ["papa", "huevo", "arroz", "fideos", "tomate", "cebolla", "queso", "pollo", "salchicha", "zanahoria", "leche", "harina", "pan", "aceite", "sal"];
 
@@ -440,7 +450,7 @@ export default function Home() {
             ingredients: string[]; amounts: string[]; extras?: string[]; missing?: string[];
             matched?: number; matchedIngredients?: string[]; description: string; steps: string[];
             emoji?: string; photo?: string; photoCredit?: string; photoLicense?: string;
-            origin?: string; originDetail?: string;
+            origin?: string; originDetail?: string; mealSlots?: string[];
           }, index: number): Recipe => ({
             id: -(10000 + index), name: recipe.name, category: recipe.category, time: recipe.time,
             level: recipe.level, servings: recipe.servings, ingredients: recipe.ingredients,
@@ -448,7 +458,7 @@ export default function Home() {
             matched: recipe.matched || 0, matchedIngredients: recipe.matchedIngredients || [],
             description: recipe.description, steps: recipe.steps, emoji: recipe.emoji || "🌍",
             photo: recipe.photo, photoCredit: recipe.photoCredit, photoLicense: recipe.photoLicense,
-            origin: recipe.origin, originDetail: recipe.originDetail, discovery: true, color: "peach"
+            origin: recipe.origin, originDetail: recipe.originDetail, mealSlots: recipe.mealSlots, discovery: true, color: "peach"
           }));
           setInternationalRecipes(archive);
         })
@@ -520,7 +530,7 @@ export default function Home() {
       const missing = r.ingredients.filter((i) => !matched.includes(i));
       return { ...r, matched: matched.length, missing };
     }).filter((r) => items.length === 0 || r.matched > 0)
-      .filter((r) => category === "Todas" || r.category === category)
+      .filter((r) => category === "Todas" || mealSlotsFor(r).includes(category))
       .filter((r) => level === "Todos" || r.level === level || (level === "Alta" && r.level === "Avanzado"))
       .filter((r) => !onlyAvailable || items.length === 0 || r.missing.length === 0)
       .sort((a, b) => b.matched - a.matched || a.time - b.time);
@@ -569,27 +579,12 @@ export default function Home() {
       missing: recipe.missing ?? []
     }));
     const merged = [...archiveDiscovery, ...chosen];
-    return merged.filter((recipe, index) => merged.findIndex((item) => item.id === recipe.id) === index).slice(0, 8);
+    return merged.filter((recipe, index) => merged.findIndex((item) => item.id === recipe.id) === index);
   }, [items, internationalRecipes, results]);
 
-  // Un mismo archivo fotográfico no puede representar dos platos en las propuestas visibles.
-  // Las recetas sin foto asignada usan la búsqueda específica; si tampoco hay coincidencia,
-  // el error de carga las retira por completo de la interfaz.
+  // Las fotos se asocian a la receta por su nombre; no se descarta una receta válida si falla la carga de imagen.
   const visibleRecipeCollections = useMemo(() => {
-    const usedPhotos = new Set<string>();
-    const filterWithUniquePhoto = (list: Recipe[]) => list.filter((recipe) => {
-      if (failedPhotoIds.includes(recipe.id)) return false;
-      const photo = recipePhotoFor(recipe);
-      if (!photo) return false;
-      const key = photo.split(/[?#]/)[0];
-      if (usedPhotos.has(key)) return false;
-      usedPhotos.add(key);
-      return true;
-    });
-    return {
-      results: filterWithUniquePhoto(results),
-      discovery: filterWithUniquePhoto(discoveryResults)
-    };
+    return { results, discovery: discoveryResults };
   }, [results, discoveryResults, failedPhotoIds]);
   const visibleResults = visibleRecipeCollections.results;
   const visibleDiscoveryResults = visibleRecipeCollections.discovery;
