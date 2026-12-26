@@ -26,9 +26,7 @@ export default function RecetarioPage(){
  const [error,setError]=useState("");
  const [selected,setSelected]=useState<Recipe|null>(null);
  const [photo,setPhoto]=useState<Photo|null>(null);
- const [photoLoading,setPhotoLoading]=useState(false);
  const [photoById,setPhotoById]=useState<Record<string,Photo>>({});
- const [photoAttempts,setPhotoAttempts]=useState<string[]>([]);
  const [user,setUser]=useState<string|null>(null);
  const [favoriteIds,setFavoriteIds]=useState<string[]>([]);
  const [favorites,setFavorites]=useState<Recipe[]>([]);
@@ -71,9 +69,7 @@ export default function RecetarioPage(){
  },[collection,page,query,showFavorites]);
 
  useEffect(()=>{
-  if(!selected)return;let active=true;const cached=photoById[selected.id];setPhoto(cached||null);setPhotoLoading(!cached);
-  if(!cached)fetch("/api/international-recipes/photo?name="+encodeURIComponent(selected.title)).then(async r=>r.ok?await r.json():null).then(data=>{if(active&&data?.url){setPhoto(data);setPhotoById(old=>({...old,[selected.id]:data}));}}).catch(()=>{}).finally(()=>active&&setPhotoLoading(false));
-  return()=>{active=false;};
+  setPhoto(selected ? photoById[selected.id] || null : null);
  },[selected,photoById]);
 
  async function toggleFavorite(recipe:Recipe){
@@ -95,21 +91,22 @@ export default function RecetarioPage(){
  const cards=showFavorites?favorites:recipes;
 
  useEffect(()=>{
+  if(!cards.length)return;
   let active=true;
-  const pending=cards.filter(recipe=>!photoById[recipe.id]&&!photoAttempts.includes(recipe.id));
-  const load=async()=>{
-   for(let i=0;i<pending.length;i+=3){
-    const batch=pending.slice(i,i+3);
-    const found=await Promise.all(batch.map(async recipe=>{
-     try{const response=await fetch("/api/international-recipes/photo?name="+encodeURIComponent(recipe.title));if(!response.ok)return null;const data=await response.json();return data?.url?{id:recipe.id,photo:data as Photo}:null;}catch{return null;}
-    }));
-    if(!active)return;
-    setPhotoById(old=>{const next={...old};for(const item of found)if(item)next[item.id]=item.photo;return next;});
-   }
-  };
-  if(pending.length)void load();
+  const supabase=createClient();
+  const ids=cards.map(recipe=>recipe.id);
+  supabase.from("recipe_photo_catalog").select("recipe_id,photo_url,credit,license").in("recipe_id",ids).then(({data,error})=>{
+   if(!active||error||!data)return;
+   setPhotoById(old=>{
+    const next={...old};
+    for(const row of data as Array<{recipe_id:string;photo_url:string|null;credit:string|null;license:string|null}>){
+     if(row.photo_url)next[row.recipe_id]={url:row.photo_url,credit:row.credit||"Wikimedia Commons",license:row.license||"Licencia en la fuente"};
+    }
+    return next;
+   });
+  });
   return()=>{active=false;};
- },[cards,photoById]);
+ },[cards]);
 
  return <main style={{minHeight:"100vh",background:"#fffaf3",color:"#38291f"}}>
   <header className="topbar"><a className="brand" href="/"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a><div className="header-actions"><a className="install-app" href="/" style={{textDecoration:"none"}}>Inicio</a><a className="install-app" href="/cuenta" style={{textDecoration:"none"}}>Mi cuenta</a></div></header>
@@ -147,7 +144,7 @@ export default function RecetarioPage(){
    {(collection||showFavorites)&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:14,marginTop:18}}>
     {loading&&<p>Cargando recetas…</p>}
     {cards.map(recipe=><article key={recipe.id} style={{background:"#fff",border:"1px solid #ead8c6",borderRadius:18,overflow:"hidden",display:"flex",flexDirection:"column"}}>
-     <button onClick={()=>setSelected(recipe)} style={{border:0,padding:0,textAlign:"center",background:"#f2e4d5",cursor:"pointer",minHeight:170,display:"grid",placeItems:"center",color:"#8b6548",overflow:"hidden"}}>{photoById[recipe.id]?.url?<img src={photoById[recipe.id].url} alt={recipe.title} loading="lazy" style={{width:"100%",height:170,objectFit:"cover"}}/>:<span style={{fontSize:13,padding:16}}>{loading?"Buscando fotografía…":"Fotografía específica no disponible"}</span>}</button>{photoById[recipe.id]&&<small style={{padding:"0 14px",color:"#806b5c"}}>Foto: {photoById[recipe.id].credit} · {photoById[recipe.id].license}</small>}
+     <button onClick={()=>setSelected(recipe)} style={{border:0,padding:0,textAlign:"center",background:"#f2e4d5",cursor:"pointer",minHeight:170,display:"grid",placeItems:"center",color:"#8b6548",overflow:"hidden"}}>{photoById[recipe.id]?.url?<img src={photoById[recipe.id].url} alt={recipe.title} loading="lazy" style={{width:"100%",height:170,objectFit:"cover"}}/>:<span style={{fontSize:13,padding:16}}>{"Fotografía pendiente de preparación"}</span>}</button>{photoById[recipe.id]&&<small style={{padding:"0 14px",color:"#806b5c"}}>Foto: {photoById[recipe.id].credit} · {photoById[recipe.id].license}</small>}
      <div style={{padding:16,display:"flex",flexDirection:"column",gap:8,flex:1}}>
       <div style={{fontSize:11,fontWeight:800,color:"#a16a40"}}>{countries[recipe.culture]||recipe.collectionName} · {recipe.sourceYear||"Histórica"}</div><h3 style={{margin:0,fontSize:18,lineHeight:1.25}}>{recipe.title}</h3><p style={{fontSize:12,color:"#806b5c",margin:0}}>{recipe.ingredients.length?recipe.ingredients.length+" ingredientes registrados":"Transcripción original"}</p>
       <div style={{display:"flex",gap:8,marginTop:"auto",paddingTop:8}}><button onClick={()=>setSelected(recipe)} style={{flex:1,border:0,borderRadius:10,padding:10,background:"#f6eadc",color:"#70472d",fontWeight:800,cursor:"pointer"}}>Ver receta</button><button aria-label="Guardar favorita" disabled={saving===recipe.id} onClick={()=>toggleFavorite(recipe)} style={{border:"1px solid #e2cbb6",borderRadius:10,padding:"8px 13px",background:favoriteIds.includes(recipe.id)?"#fff0e8":"#fff",color:"#9b573a",fontSize:20,cursor:"pointer"}}>{favoriteIds.includes(recipe.id)?"♥":"♡"}</button></div>
@@ -163,7 +160,7 @@ export default function RecetarioPage(){
   {selected&&<div role="dialog" aria-modal="true" aria-label={selected.title} onClick={()=>setSelected(null)} style={{position:"fixed",inset:0,zIndex:100,background:"rgba(31,20,13,.62)",display:"flex",alignItems:"center",justifyContent:"center",padding:14}}>
    <section onClick={e=>e.stopPropagation()} style={{background:"#fffaf3",borderRadius:20,width:"min(760px,100%)",maxHeight:"92vh",overflowY:"auto",padding:"clamp(18px,4vw,30px)"}}>
     <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"start"}}><div><div style={{fontSize:12,fontWeight:800,color:"#a16a40"}}>{countries[selected.culture]||selected.collectionName} · {selected.sourceYear}</div><h2 style={{fontSize:27,margin:"6px 0 0"}}>{selected.title}</h2></div><button onClick={()=>setSelected(null)} aria-label="Cerrar receta" style={{border:0,background:"#f0e2d4",borderRadius:99,width:38,height:38,fontSize:22,cursor:"pointer"}}>×</button></div>
-    {photo?<figure style={{margin:"18px 0"}}><img src={photo.url} alt={selected.title} style={{width:"100%",maxHeight:300,objectFit:"cover",borderRadius:14}}/><figcaption style={{fontSize:11,color:"#806b5c",marginTop:6}}>Foto: {photo.credit} · Licencia: {photo.license}</figcaption></figure>:<div style={{marginTop:18,padding:18,borderRadius:14,background:"#f1e5d8",textAlign:"center",color:"#806b5c"}}>{photoLoading?"Buscando fotografía con licencia…":"No encontramos una fotografía verificable para esta receta."}</div>}
+    {photo?<figure style={{margin:"18px 0"}}><img src={photo.url} alt={selected.title} style={{width:"100%",maxHeight:300,objectFit:"cover",borderRadius:14}}/><figcaption style={{fontSize:11,color:"#806b5c",marginTop:6}}>Foto: {photo.credit} · Licencia: {photo.license}</figcaption></figure>:<div style={{marginTop:18,padding:18,borderRadius:14,background:"#f1e5d8",textAlign:"center",color:"#806b5c"}}>{"Esta receta todavía no tiene una fotografía preparada."}</div>}
     <div style={{background:"#fff1df",borderRadius:12,padding:13,fontSize:13,lineHeight:1.55,color:"#70472d",margin:"16px 0"}}>Transcripción histórica. Puede conservar expresiones y medidas de época. Revisá cantidades y técnicas antes de cocinar. No se calculan nutrientes si faltan cantidades verificables.</div>
     <h3>Ingredientes según la fuente</h3>{selected.ingredients.length?<ul style={{paddingLeft:22,lineHeight:1.8}}>{selected.ingredients.map((item,i)=><li key={i}>{item}</li>)}</ul>:<p>No se identificó automáticamente una sección de ingredientes.</p>}
     <h3>Preparación según la fuente</h3>{selected.steps.length?<ol style={{paddingLeft:22,lineHeight:1.8}}>{selected.steps.map((item,i)=><li key={i} style={{marginBottom:8}}>{item}</li>)}</ol>:<p>Consultá la transcripción original.</p>}
