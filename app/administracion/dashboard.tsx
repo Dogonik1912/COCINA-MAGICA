@@ -47,7 +47,7 @@ export default function AdminPage(){
   if(!photoCollections.length||photoBusy)return;
   const batchCount=photoCollections.reduce((sum,item)=>sum+Math.ceil(item.recipe_count/18),0);
   setPhotoBusy(true);setPhotoMessage("");setPhotoProgress("Iniciando preparación automática…");
-  let completed=0,stored=0,notFound=0,skipped=0,failed=0,processed=0;
+  let completed=0,stored=0,notFound=0,skipped=0,failed=0;
   try{
    for(const collection of photoCollections){
     const pages=Math.ceil(collection.recipe_count/18);
@@ -57,7 +57,7 @@ export default function AdminPage(){
       const response=await fetch("/api/admin/recipe-photos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({collection:collection.slug,page})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"No se pudo preparar este lote.");
-      stored+=Number(data.stored||0);notFound+=Number(data.notFound||0);skipped+=Number(data.skipped||0);processed+=Number(data.processed||0);
+      stored+=Number(data.stored||0);notFound+=Number(data.notFound||0);skipped+=Number(data.skipped||0);
       if(Array.isArray(data.errors))failed+=data.errors.length;
      }catch(error){
       failed++;
@@ -73,8 +73,6 @@ export default function AdminPage(){
    setPhotoProgress("");
   }
  }
- const selectedPhotoCollection=photoCollections.find(item=>item.slug===photoCollection);
- const photoTotalPages=Math.max(1,Math.ceil((selectedPhotoCollection?.recipe_count||0)/18));
  async function togglePromo(){
   if(!campaign)return;
   setBusy("promo");
