@@ -20,7 +20,12 @@ export default function AdminPage(){
  const [metrics,setMetrics]=useState<Metrics|null>(null);
  const [busy,setBusy]=useState("");
  const [message,setMessage]=useState("Cargando administración…");
- const [filter,setFilter]=useState("");\n const [photoCollections,setPhotoCollections]=useState<PhotoCollection[]>([]);\n const [photoCollection,setPhotoCollection]=useState("");\n const [photoPage,setPhotoPage]=useState(1);\n const [photoBusy,setPhotoBusy]=useState(false);\n const [photoMessage,setPhotoMessage]=useState("");
+ const [filter,setFilter]=useState("");
+ const [photoCollections,setPhotoCollections]=useState<PhotoCollection[]>([]);
+ const [photoCollection,setPhotoCollection]=useState("");
+ const [photoPage,setPhotoPage]=useState(1);
+ const [photoBusy,setPhotoBusy]=useState(false);
+ const [photoMessage,setPhotoMessage]=useState("");
  async function load(){
   setMessage("Actualizando datos…");
   const [p,m]=await Promise.all([fetch("/api/admin/payments",{cache:"no-store"}),fetch("/api/admin/analytics",{cache:"no-store"})]);
