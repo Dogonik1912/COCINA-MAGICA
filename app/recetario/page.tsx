@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { franc } from "franc-min";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Collection = { slug:string; name:string; culture:string; recipe_count:number; source_years:string[]; region:string };
-type Recipe = { id:string; slug:string; title:string; collection:string; collectionName:string; culture:string; region:string; author:string; sourceTitle:string; sourceUrl:string; sourceYear:string; license:string; body:string; ingredients:string[]; steps:string[]; historical:boolean };
+type Recipe = { id:string; slug:string; title:string; sourceLanguage?:string; collection:string; collectionName:string; culture:string; region:string; author:string; sourceTitle:string; sourceUrl:string; sourceYear:string; license:string; body:string; ingredients:string[]; steps:string[]; historical:boolean };
+type RecipeTranslation = { title:string; ingredients:string[]; steps:string[] };
 type Photo = { url:string; credit:string; license:string };
 const regions = ["Todas","Asia","Europa","Mediterráneo","América Latina","América del Norte","Caribe","Oceanía","Medio Oriente y Asia","Cocinas de diáspora","Cocinas del mundo"];
 const countries:Record<string,string> = {argentina:"Argentina",brazil:"Brasil",chile:"Chile",mexico:"México",guatemala:"Guatemala",spain:"España",italy:"Italia",france:"Francia",portugal:"Portugal",germany:"Alemania",austria:"Austria",poland:"Polonia",czechia:"Chequia",denmark:"Dinamarca",finland:"Finlandia",sweden:"Suecia",norway:"Noruega",netherlands:"Países Bajos",hungary:"Hungría",australia:"Australia",canada:"Canadá",china:"China",philippines:"Filipinas",india:"India",japan:"Japón",turkey:"Turquía","jewish-diaspora":"Diáspora judía","west-indies":"Indias Occidentales","us-louisiana":"Luisiana","united-kingdom":"Reino Unido","american-historical":"Estados Unidos"};
@@ -33,6 +35,10 @@ export default function RecetarioPage(){
  const [showFavorites,setShowFavorites]=useState(false);
  const [saving,setSaving]=useState("");
  const [notice,setNotice]=useState("");
+ const [translation,setTranslation]=useState<RecipeTranslation|null>(null);
+ const [translationLoading,setTranslationLoading]=useState(false);
+ const [translationError,setTranslationError]=useState("");
+ const [showTranslated,setShowTranslated]=useState(false);
 
  useEffect(()=>{
   let active=true;
@@ -72,6 +78,10 @@ export default function RecetarioPage(){
   setPhoto(selected ? photoById[selected.id] || null : null);
  },[selected,photoById]);
 
+ useEffect(()=>{
+  setTranslation(null);setTranslationError("");setShowTranslated(false);
+ },[selected?.id]);
+
  async function toggleFavorite(recipe:Recipe){
   if(!user){router.push("/cuenta");return;}
   const supabase=createClient();setSaving(recipe.id);setNotice("");
@@ -89,6 +99,20 @@ export default function RecetarioPage(){
 
  function openCollection(slug:string){setCollection(slug);setShowFavorites(false);setPage(1);setQuery("");setSearchInput("");setSelected(null);}
  const cards=showFavorites?favorites:recipes;
+ const selectedLanguage = selected ? (selected.sourceLanguage || franc([selected.title,selected.body].join("\n"),{minLength:30})) : "und";
+ const visibleTitle = selected && showTranslated && translation ? translation.title : selected?.title || "";
+ const visibleIngredients = selected && showTranslated && translation ? translation.ingredients : selected?.ingredients || [];
+ const visibleSteps = selected && showTranslated && translation ? translation.steps : selected?.steps || [];
+
+ async function translateSelectedRecipe(){
+  if(!selected)return;setTranslationLoading(true);setTranslationError("");
+  try{
+   const response=await fetch("/api/recipes/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:selected.id,title:selected.title,body:selected.body,ingredients:selected.ingredients,steps:selected.steps})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"No se pudo traducir la receta.");
+   setTranslation(data.translation as RecipeTranslation);setShowTranslated(true);
+  }catch(error){setTranslationError(error instanceof Error?error.message:"No se pudo traducir la receta.");}
+  finally{setTranslationLoading(false);}
+ }
 
  useEffect(()=>{
   if(!cards.length)return;
@@ -159,11 +183,12 @@ export default function RecetarioPage(){
   </section>
   {selected&&<div role="dialog" aria-modal="true" aria-label={selected.title} onClick={()=>setSelected(null)} style={{position:"fixed",inset:0,zIndex:100,background:"rgba(31,20,13,.62)",display:"flex",alignItems:"center",justifyContent:"center",padding:14}}>
    <section onClick={e=>e.stopPropagation()} style={{background:"#fffaf3",borderRadius:20,width:"min(760px,100%)",maxHeight:"92vh",overflowY:"auto",padding:"clamp(18px,4vw,30px)"}}>
-    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"start"}}><div><div style={{fontSize:12,fontWeight:800,color:"#a16a40"}}>{countries[selected.culture]||selected.collectionName} · {selected.sourceYear}</div><h2 style={{fontSize:27,margin:"6px 0 0"}}>{selected.title}</h2></div><button onClick={()=>setSelected(null)} aria-label="Cerrar receta" style={{border:0,background:"#f0e2d4",borderRadius:99,width:38,height:38,fontSize:22,cursor:"pointer"}}>×</button></div>
+    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"start"}}><div><div style={{fontSize:12,fontWeight:800,color:"#a16a40"}}>{countries[selected.culture]||selected.collectionName} · {selected.sourceYear}</div><h2 style={{fontSize:27,margin:"6px 0 0"}}>{visibleTitle}</h2></div><button onClick={()=>setSelected(null)} aria-label="Cerrar receta" style={{border:0,background:"#f0e2d4",borderRadius:99,width:38,height:38,fontSize:22,cursor:"pointer"}}>×</button></div>
+    {selectedLanguage!=="spa"&&<div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",marginTop:16}}>{translation?<><button onClick={()=>setShowTranslated(false)} style={{border:"1px solid #d8b99b",borderRadius:10,padding:"9px 13px",background:!showTranslated?"#7d4b2c":"#fff",color:!showTranslated?"#fff":"#70472d",fontWeight:800,cursor:"pointer"}}>Ver original</button><button onClick={()=>setShowTranslated(true)} style={{border:"1px solid #d8b99b",borderRadius:10,padding:"9px 13px",background:showTranslated?"#7d4b2c":"#fff",color:showTranslated?"#fff":"#70472d",fontWeight:800,cursor:"pointer"}}>Ver castellano</button></>:<button disabled={translationLoading} onClick={translateSelectedRecipe} style={{border:0,borderRadius:10,padding:"10px 15px",background:"#7d4b2c",color:"#fff",fontWeight:800,cursor:translationLoading?"wait":"pointer",opacity:translationLoading?0.7:1}}>{translationLoading?"Traduciendo…":"Traducir al castellano"}</button>}{translationError&&<p role="alert" style={{width:"100%",margin:"4px 0",fontSize:13,color:"#9b3928"}}>{translationError}</p>}</div>}
     {photo?<figure style={{margin:"18px 0"}}><img src={photo.url} alt={selected.title} style={{width:"100%",maxHeight:300,objectFit:"cover",borderRadius:14}}/><figcaption style={{fontSize:11,color:"#806b5c",marginTop:6}}>Foto: {photo.credit} · Licencia: {photo.license}</figcaption></figure>:<div style={{marginTop:18,padding:18,borderRadius:14,background:"#f1e5d8",textAlign:"center",color:"#806b5c"}}>{"Esta receta todavía no tiene una fotografía preparada."}</div>}
     <div style={{background:"#fff1df",borderRadius:12,padding:13,fontSize:13,lineHeight:1.55,color:"#70472d",margin:"16px 0"}}>Transcripción histórica. Puede conservar expresiones y medidas de época. Revisá cantidades y técnicas antes de cocinar. No se calculan nutrientes si faltan cantidades verificables.</div>
-    <h3>Ingredientes según la fuente</h3>{selected.ingredients.length?<ul style={{paddingLeft:22,lineHeight:1.8}}>{selected.ingredients.map((item,i)=><li key={i}>{item}</li>)}</ul>:<p>No se identificó automáticamente una sección de ingredientes.</p>}
-    <h3>Preparación según la fuente</h3>{selected.steps.length?<ol style={{paddingLeft:22,lineHeight:1.8}}>{selected.steps.map((item,i)=><li key={i} style={{marginBottom:8}}>{item}</li>)}</ol>:<p>Consultá la transcripción original.</p>}
+    <h3>Ingredientes según la fuente</h3>{visibleIngredients.length?<ul style={{paddingLeft:22,lineHeight:1.8}}>{visibleIngredients.map((item,i)=><li key={i}>{item}</li>)}</ul>:<p>No se identificó automáticamente una sección de ingredientes.</p>}
+    <h3>Preparación según la fuente</h3>{visibleSteps.length?<ol style={{paddingLeft:22,lineHeight:1.8}}>{visibleSteps.map((item,i)=><li key={i} style={{marginBottom:8}}>{item}</li>)}</ol>:<p>Consultá la transcripción original.</p>}
     <h3>Información nutricional</h3><p>No disponible: no se estiman calorías ni nutrientes sin cantidades y unidades suficientes.</p>
     <div style={{borderTop:"1px solid #ead8c6",paddingTop:14,marginTop:18,fontSize:12,lineHeight:1.7,color:"#806b5c"}}><b>Procedencia y licencia</b><br/>Obra: {selected.sourceTitle}<br/>Autor: {selected.author}<br/>Año: {selected.sourceYear||"No indicado"}<br/>Licencia declarada: {selected.license}<br/>{selected.sourceUrl&&<a href={selected.sourceUrl} target="_blank" rel="noreferrer" style={{color:"#9b6036",fontWeight:800}}>Consultar fuente original ↗</a>}</div>
     <button disabled={saving===selected.id} onClick={()=>toggleFavorite(selected)} style={{width:"100%",marginTop:18,border:0,borderRadius:12,padding:14,background:"#7d4b2c",color:"#fff",fontWeight:800,cursor:"pointer"}}>{favoriteIds.includes(selected.id)?"♥ Guardada · Quitar":"♡ Guardar en Mis recetas favoritas"}</button>
