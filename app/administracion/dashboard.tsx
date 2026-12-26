@@ -22,10 +22,9 @@ export default function AdminPage(){
  const [message,setMessage]=useState("Cargando administración…");
  const [filter,setFilter]=useState("");
  const [photoCollections,setPhotoCollections]=useState<PhotoCollection[]>([]);
- const [photoCollection,setPhotoCollection]=useState("");
- const [photoPage,setPhotoPage]=useState(1);
  const [photoBusy,setPhotoBusy]=useState(false);
  const [photoMessage,setPhotoMessage]=useState("");
+ const [photoProgress,setPhotoProgress]=useState("");
  async function load(){
   setMessage("Actualizando datos…");
   const [p,m]=await Promise.all([fetch("/api/admin/payments",{cache:"no-store"}),fetch("/api/admin/analytics",{cache:"no-store"})]);
@@ -34,7 +33,7 @@ export default function AdminPage(){
   if(!m.ok){setMessage(md.error||"No se pudieron cargar las estadísticas.");return;}
   setPayments(pd.payments||[]);setCampaign(pd.campaign||null);setMetrics(md);setMessage("");
  }
- useEffect(()=>{load().catch(()=>setMessage("No pudimos cargar la administración."));fetch("/api/international-recipes").then(r=>r.json()).then(data=>{const rows=(data.collections||[]) as PhotoCollection[];setPhotoCollections(rows);if(rows[0])setPhotoCollection(rows[0].slug);}).catch(()=>setPhotoMessage("No se pudo cargar el índice de colecciones."));},[]);
+ useEffect(()=>{load().catch(()=>setMessage("No pudimos cargar la administración."));fetch("/api/international-recipes").then(r=>r.json()).then(data=>{const rows=(data.collections||[]) as PhotoCollection[];setPhotoCollections(rows);}).catch(()=>setPhotoMessage("No se pudo cargar el índice de colecciones."));},[]);
  async function review(paymentId:string,approve:boolean){
   const note=window.prompt(approve?"Nota interna (opcional):":"Motivo del rechazo (opcional):")||"";
   setBusy(paymentId);setMessage("");
@@ -45,17 +44,34 @@ export default function AdminPage(){
   await load();
  }
  async function prepareRecipePhotos(){
-  if(!photoCollection||photoBusy)return;
-  setPhotoBusy(true);setPhotoMessage("Buscando y guardando fotografías con licencia para esta página…");
+  if(!photoCollections.length||photoBusy)return;
+  const batchCount=photoCollections.reduce((sum,item)=>sum+Math.ceil(item.recipe_count/18),0);
+  setPhotoBusy(true);setPhotoMessage("");setPhotoProgress("Iniciando preparación automática…");
+  let completed=0,stored=0,notFound=0,skipped=0,failed=0,processed=0;
   try{
-   const response=await fetch("/api/admin/recipe-photos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({collection:photoCollection,page:photoPage})});
-   const data=await response.json();
-   if(!response.ok){setPhotoMessage(data.error||"No se pudo preparar esta página.");return;}
-   const details=[`${data.stored||0} fotografías guardadas`,`${data.notFound||0} sin imagen verificable`,`${data.skipped||0} ya estaban preparadas`].join(" · ");
-   const failures=Array.isArray(data.errors)&&data.errors.length? ` · ${data.errors.length} errores`:"";
-   setPhotoMessage(`Página ${data.page} de ${data.totalPages}: ${details}${failures}. Las imágenes quedan guardadas en Cocina Mágica.`);
-  }catch{setPhotoMessage("No se pudo completar la preparación. Podés volver a intentar esta página.");}
-  finally{setPhotoBusy(false);}
+   for(const collection of photoCollections){
+    const pages=Math.ceil(collection.recipe_count/18);
+    for(let page=1;page<=pages;page++){
+     setPhotoProgress(`Colección ${collection.name} · página ${page}/${pages} · lote ${completed+1} de ${batchCount}`);
+     try{
+      const response=await fetch("/api/admin/recipe-photos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({collection:collection.slug,page})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"No se pudo preparar este lote.");
+      stored+=Number(data.stored||0);notFound+=Number(data.notFound||0);skipped+=Number(data.skipped||0);processed+=Number(data.processed||0);
+      if(Array.isArray(data.errors))failed+=data.errors.length;
+     }catch(error){
+      failed++;
+      setPhotoMessage(`Hubo un problema en ${collection.name}, página ${page}: ${error instanceof Error?error.message:"error de conexión"}. El proceso continúa con el siguiente lote; podés volver a ejecutarlo para reintentar lo pendiente.`);
+     }
+     completed++;
+     setPhotoProgress(`Avance: ${completed} de ${batchCount} lotes · ${stored} fotos guardadas`);
+    }
+   }
+   setPhotoMessage(`Preparación automática finalizada. ${stored} fotografías guardadas · ${notFound} recetas sin fotografía con licencia verificable · ${skipped} ya estaban preparadas · ${failed} incidencias. Si hubo incidencias, podés ejecutar nuevamente para reintentar los lotes que quedaron pendientes.`);
+  }finally{
+   setPhotoBusy(false);
+   setPhotoProgress("");
+  }
  }
  const selectedPhotoCollection=photoCollections.find(item=>item.slug===photoCollection);
  const photoTotalPages=Math.max(1,Math.ceil((selectedPhotoCollection?.recipe_count||0)/18));
@@ -114,19 +130,12 @@ export default function AdminPage(){
    </section>}
    <section style={{...card,margin:"26px 0 18px"}}>
     <h2 style={{margin:"0 0 8px",fontSize:21}}>Biblioteca de fotografías del recetario</h2>
-    <p style={muted}>Prepará las imágenes antes de que los lectores abran las recetas. Se descargan al almacenamiento de Cocina Mágica con autoría, fuente y licencia; la vista pública solo consulta este catálogo guardado.</p>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10,alignItems:"end"}}>
-     <label style={{display:"grid",gap:6,fontSize:13,fontWeight:700}}>Colección
-      <select value={photoCollection} onChange={e=>{setPhotoCollection(e.target.value);setPhotoPage(1);}} style={{padding:11,border:"1px solid #ddcbbb",borderRadius:9,background:"white",minWidth:0}}>
-       {photoCollections.map(item=><option key={item.slug} value={item.slug}>{item.name} · {item.recipe_count.toLocaleString("es-AR")}</option>)}
-      </select>
-     </label>
-     <label style={{display:"grid",gap:6,fontSize:13,fontWeight:700}}>Página (18 recetas)
-      <input type="number" min={1} max={photoTotalPages} value={photoPage} onChange={e=>setPhotoPage(Math.max(1,Math.min(photoTotalPages,Number(e.target.value)||1)))} style={{padding:11,border:"1px solid #ddcbbb",borderRadius:9}}/>
-     </label>
-     <button onClick={prepareRecipePhotos} disabled={photoBusy||!photoCollection} style={{padding:12,border:0,borderRadius:9,background:photoBusy?"#a99a8b":"#7d4b2c",color:"white",fontWeight:800}}>{photoBusy?"Preparando…":"Preparar y guardar fotografías"}</button>
+    <p style={muted}>Preparación automática de toda la biblioteca. Cocina Mágica recorre las colecciones y los lotes, busca fotografías con licencia verificable, las descarga y las guarda con sus créditos y fuentes. No tenés que elegir recetas, páginas ni colecciones.</p>
+    <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
+     <div style={{flex:"1 1 220px"}}><strong style={{fontSize:24}}>{photoCollections.reduce((sum,item)=>sum+item.recipe_count,0).toLocaleString("es-AR")}</strong><div style={muted}>recetas incluidas en {photoCollections.length} colecciones</div></div>
+     <button onClick={prepareRecipePhotos} disabled={photoBusy||!photoCollections.length} style={{padding:"13px 18px",border:0,borderRadius:10,background:photoBusy?"#a99a8b":"#7d4b2c",color:"white",fontWeight:800,cursor:photoBusy?"wait":"pointer"}}>{photoBusy?"Preparando toda la biblioteca…":"Preparar todas las fotografías automáticamente"}</button>
     </div>
-    <p style={{...muted,marginBottom:0}}>Página {Math.min(photoPage,photoTotalPages)} de {photoTotalPages} · {selectedPhotoCollection?.recipe_count?.toLocaleString("es-AR")||0} recetas en esta colección.</p>
+    {photoBusy&&<p role="status" style={{padding:11,background:"#fff1df",borderRadius:9,marginBottom:0}}>{photoProgress} · No cierres esta página mientras se ejecuta el proceso.</p>}
     {photoMessage&&<p role="status" style={{padding:11,background:"#fff1df",borderRadius:9,marginBottom:0}}>{photoMessage}</p>}
    </section>
    <h2 style={{fontSize:22}}>Solicitudes de pago ({pending.length} pendientes)</h2>
