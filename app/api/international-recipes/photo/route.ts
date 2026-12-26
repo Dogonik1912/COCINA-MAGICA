@@ -1,15 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { findRecipePhoto } from "@/lib/recipe-photo";
+import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
-export const revalidate = 86400;
+export const revalidate = 0;
 
-export async function GET(request: NextRequest) {
-  const name = (request.nextUrl.searchParams.get("name") || "").trim().slice(0, 100);
-  if (!name) return NextResponse.json({ error: "Falta el nombre del plato." }, { status: 400 });
-  const photo = await findRecipePhoto(name);
-  if (!photo) return NextResponse.json({ error: "No se encontró una fotografía específica con licencia verificable." }, { status: 404 });
-  return NextResponse.json({ url: photo.url, credit: photo.credit, license: photo.license }, {
-    headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" }
+export async function GET() {
+  return NextResponse.json({
+    error: "Las fotografías del recetario se consultan exclusivamente desde el catálogo almacenado en Cocina Mágica."
+  }, {
+    status: 410,
+    headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
   });
 }
