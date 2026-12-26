@@ -625,7 +625,7 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
     <main>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Cocina Mágica inicio"><span className="brand-mark">✳</span><span>COCINA <b>MÁGICA</b></span></a>
-        <div className="header-actions"><a className="install-app" href="/recetario" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Libro de recetas</a>{isAdminUser && <a className="install-app" href="/administracion" aria-label="Abrir panel de administración" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Administración</a>}<a className="install-app" href="/membresia" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Membresías</a><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
+        <div className="header-actions">{isAdminUser && <a className="install-app" href="/administracion" aria-label="Abrir panel de administración" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Administración</a>}<a className="install-app" href="/membresia" style={{textDecoration:"none",display:"inline-flex",alignItems:"center"}}>Membresías</a><button className="install-app" onClick={installApp}>⇩ Descargar app</button><button className="share-app" onClick={shareApp}>↗ Compartir app</button></div>
       </header>
 
       <section className="hero">
@@ -638,6 +638,8 @@ const startRecipe = (r: Recipe) => { setActive(r); setTargetServings(Math.max(1,
         </div>
         
       </section>
+
+      <a className="recipe-book-cta" href="/recetario" aria-label="Abrir el Libro de recetas">📖 &nbsp; LIBRO DE RECETAS <span aria-hidden="true">→</span></a>
 
       <section className="workspace">
         <div className="section-heading"><div><span className="eyebrow">PRIMER PASO</span><h2>¿Qué tenés en tu cocina?</h2><p>Agregá tus ingredientes y encontramos la receta ideal.</p></div><span className="step-pill">01 / 02</span></div>
