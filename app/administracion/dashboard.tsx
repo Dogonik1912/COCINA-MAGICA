@@ -7,7 +7,8 @@ type Payment={payment_id:string;user_id:string;user_email:string;plan_name:strin
 type Campaign={title:string;max_slots:number;reserved_slots:number;approved_slots:number;active:boolean};
 type PlanMetric={plan_code:string;plan_name:string;active_subscribers:number;total_entitlements:number};
 type Subscriber={user_id:string;email:string;plan_name:string|null;plan_code:string|null;starts_at:string;expires_at:string;status:string};
-type Metrics={generated_at:string;total_users:number;new_users_today:number;visitors_today:number;visitors_7d:number;visitors_30d:number;plans:PlanMetric[];expiring_soon:number;subscribers:Subscriber[]};\ntype PhotoCollection={slug:string;name:string;recipe_count:number};
+type Metrics={generated_at:string;total_users:number;new_users_today:number;visitors_today:number;visitors_7d:number;visitors_30d:number;plans:PlanMetric[];expiring_soon:number;subscribers:Subscriber[]};
+type PhotoCollection={slug:string;name:string;recipe_count:number};
 const money=(v:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(v);
 const date=(v:string)=>new Date(v).toLocaleDateString("es-AR",{day:"2-digit",month:"short",year:"numeric"});
 const card:React.CSSProperties={padding:18,background:"white",border:"1px solid #eee0d1",borderRadius:15};
