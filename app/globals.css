@@ -288,3 +288,26 @@
 .recipe-book-cta:hover{filter:brightness(.96)}
 .recipe-book-cta:focus-visible{outline:3px solid var(--green);outline-offset:-4px}
 @media(max-width:600px){.recipe-book-cta{min-height:68px;padding:18px 14px;font-size:16px;letter-spacing:.05em}}
+
+
+/* Fallback visual cuando una receta del modal no tiene fotografía disponible. */
+.modal-photo-pending{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:360px;
+  max-height:55vh;
+  min-height:190px;
+  margin:0 0 16px;
+  padding:20px;
+  border-radius:12px;
+  background:#dceef4;
+  color:#173b4b;
+  text-align:center;
+}
+.modal-photo-pending span{font-size:76px;line-height:1}
+.modal-photo-pending b{margin-top:12px;font-size:11px;letter-spacing:.06em}
+@media(max-width:760px){.modal-photo-pending{height:280px;max-height:48vh}}
+@media(max-width:480px){.modal-photo-pending{height:240px;max-height:42vh}}
