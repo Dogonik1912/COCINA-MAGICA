@@ -7,7 +7,7 @@ type Payment={payment_id:string;user_id:string;user_email:string;plan_name:strin
 type Campaign={title:string;max_slots:number;reserved_slots:number;approved_slots:number;active:boolean};
 type PlanMetric={plan_code:string;plan_name:string;active_subscribers:number;total_entitlements:number};
 type Subscriber={user_id:string;email:string;plan_name:string|null;plan_code:string|null;starts_at:string;expires_at:string;status:string};
-type Metrics={generated_at:string;total_users:number;new_users_today:number;visitors_today:number;visitors_7d:number;visitors_30d:number;plans:PlanMetric[];expiring_soon:number;subscribers:Subscriber[]};
+type Metrics={generated_at:string;total_users:number;new_users_today:number;visitors_today:number;visitors_7d:number;visitors_30d:number;plans:PlanMetric[];expiring_soon:number;subscribers:Subscriber[]};\ntype PhotoCollection={slug:string;name:string;recipe_count:number};
 const money=(v:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(v);
 const date=(v:string)=>new Date(v).toLocaleDateString("es-AR",{day:"2-digit",month:"short",year:"numeric"});
 const card:React.CSSProperties={padding:18,background:"white",border:"1px solid #eee0d1",borderRadius:15};
@@ -19,7 +19,7 @@ export default function AdminPage(){
  const [metrics,setMetrics]=useState<Metrics|null>(null);
  const [busy,setBusy]=useState("");
  const [message,setMessage]=useState("Cargando administración…");
- const [filter,setFilter]=useState("");
+ const [filter,setFilter]=useState("");\n const [photoCollections,setPhotoCollections]=useState<PhotoCollection[]>([]);\n const [photoCollection,setPhotoCollection]=useState("");\n const [photoPage,setPhotoPage]=useState(1);\n const [photoBusy,setPhotoBusy]=useState(false);\n const [photoMessage,setPhotoMessage]=useState("");
  async function load(){
   setMessage("Actualizando datos…");
   const [p,m]=await Promise.all([fetch("/api/admin/payments",{cache:"no-store"}),fetch("/api/admin/analytics",{cache:"no-store"})]);
@@ -28,7 +28,7 @@ export default function AdminPage(){
   if(!m.ok){setMessage(md.error||"No se pudieron cargar las estadísticas.");return;}
   setPayments(pd.payments||[]);setCampaign(pd.campaign||null);setMetrics(md);setMessage("");
  }
- useEffect(()=>{load().catch(()=>setMessage("No pudimos cargar la administración."));},[]);
+ useEffect(()=>{load().catch(()=>setMessage("No pudimos cargar la administración."));fetch("/api/international-recipes").then(r=>r.json()).then(data=>{const rows=(data.collections||[]) as PhotoCollection[];setPhotoCollections(rows);if(rows[0])setPhotoCollection(rows[0].slug);}).catch(()=>setPhotoMessage("No se pudo cargar el índice de colecciones."));},[]);
  async function review(paymentId:string,approve:boolean){
   const note=window.prompt(approve?"Nota interna (opcional):":"Motivo del rechazo (opcional):")||"";
   setBusy(paymentId);setMessage("");
@@ -38,6 +38,21 @@ export default function AdminPage(){
   setMessage(approve?"Pago aprobado y membresía activada.":"Pago rechazado; se liberó el cupo promocional si correspondía.");
   await load();
  }
+ async function prepareRecipePhotos(){
+  if(!photoCollection||photoBusy)return;
+  setPhotoBusy(true);setPhotoMessage("Buscando y guardando fotografías con licencia para esta página…");
+  try{
+   const response=await fetch("/api/admin/recipe-photos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({collection:photoCollection,page:photoPage})});
+   const data=await response.json();
+   if(!response.ok){setPhotoMessage(data.error||"No se pudo preparar esta página.");return;}
+   const details=[`${data.stored||0} fotografías guardadas`,`${data.notFound||0} sin imagen verificable`,`${data.skipped||0} ya estaban preparadas`].join(" · ");
+   const failures=Array.isArray(data.errors)&&data.errors.length? ` · ${data.errors.length} errores`:"";
+   setPhotoMessage(`Página ${data.page} de ${data.totalPages}: ${details}${failures}. Las imágenes quedan guardadas en Cocina Mágica.`);
+  }catch{setPhotoMessage("No se pudo completar la preparación. Podés volver a intentar esta página.");}
+  finally{setPhotoBusy(false);}
+ }
+ const selectedPhotoCollection=photoCollections.find(item=>item.slug===photoCollection);
+ const photoTotalPages=Math.max(1,Math.ceil((selectedPhotoCollection?.recipe_count||0)/18));
  async function togglePromo(){
   if(!campaign)return;
   setBusy("promo");
@@ -91,6 +106,23 @@ export default function AdminPage(){
      <button onClick={togglePromo} disabled={busy==="promo"} style={{padding:"11px 16px",border:0,borderRadius:9,background:campaign.active?"#a65f32":"#426b4c",color:"white",fontWeight:700}}>{campaign.active?"Pausar promoción":"Activar promoción"}</button>
     </div>
    </section>}
+   <section style={{...card,margin:"26px 0 18px"}}>
+    <h2 style={{margin:"0 0 8px",fontSize:21}}>Biblioteca de fotografías del recetario</h2>
+    <p style={muted}>Prepará las imágenes antes de que los lectores abran las recetas. Se descargan al almacenamiento de Cocina Mágica con autoría, fuente y licencia; la vista pública solo consulta este catálogo guardado.</p>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10,alignItems:"end"}}>
+     <label style={{display:"grid",gap:6,fontSize:13,fontWeight:700}}>Colección
+      <select value={photoCollection} onChange={e=>{setPhotoCollection(e.target.value);setPhotoPage(1);}} style={{padding:11,border:"1px solid #ddcbbb",borderRadius:9,background:"white",minWidth:0}}>
+       {photoCollections.map(item=><option key={item.slug} value={item.slug}>{item.name} · {item.recipe_count.toLocaleString("es-AR")}</option>)}
+      </select>
+     </label>
+     <label style={{display:"grid",gap:6,fontSize:13,fontWeight:700}}>Página (18 recetas)
+      <input type="number" min={1} max={photoTotalPages} value={photoPage} onChange={e=>setPhotoPage(Math.max(1,Math.min(photoTotalPages,Number(e.target.value)||1)))} style={{padding:11,border:"1px solid #ddcbbb",borderRadius:9}}/>
+     </label>
+     <button onClick={prepareRecipePhotos} disabled={photoBusy||!photoCollection} style={{padding:12,border:0,borderRadius:9,background:photoBusy?"#a99a8b":"#7d4b2c",color:"white",fontWeight:800}}>{photoBusy?"Preparando…":"Preparar y guardar fotografías"}</button>
+    </div>
+    <p style={{...muted,marginBottom:0}}>Página {Math.min(photoPage,photoTotalPages)} de {photoTotalPages} · {selectedPhotoCollection?.recipe_count?.toLocaleString("es-AR")||0} recetas en esta colección.</p>
+    {photoMessage&&<p role="status" style={{padding:11,background:"#fff1df",borderRadius:9,marginBottom:0}}>{photoMessage}</p>}
+   </section>
    <h2 style={{fontSize:22}}>Solicitudes de pago ({pending.length} pendientes)</h2>
    {payments.length===0?<p>No hay solicitudes registradas.</p>:<div style={{display:"grid",gap:14}}>
     {payments.map(p=><article key={p.payment_id} style={card}>
