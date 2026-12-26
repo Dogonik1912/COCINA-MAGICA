@@ -17,7 +17,8 @@
     "next": "15.5.31",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tesseract.js": "^6.0.1"
+    "tesseract.js": "^6.0.1",
+    "franc-min": "6.2.0"
   },
   "devDependencies": {
     "@types/node": "^22",
