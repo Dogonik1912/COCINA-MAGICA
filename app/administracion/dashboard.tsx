@@ -8,7 +8,6 @@ type Campaign={title:string;max_slots:number;reserved_slots:number;approved_slot
 type PlanMetric={plan_code:string;plan_name:string;active_subscribers:number;total_entitlements:number};
 type Subscriber={user_id:string;email:string;plan_name:string|null;plan_code:string|null;starts_at:string;expires_at:string;status:string};
 type Metrics={generated_at:string;total_users:number;new_users_today:number;visitors_today:number;visitors_7d:number;visitors_30d:number;plans:PlanMetric[];expiring_soon:number;subscribers:Subscriber[]};
-type PhotoCollection={slug:string;name:string;recipe_count:number};
 const money=(v:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(v);
 const date=(v:string)=>new Date(v).toLocaleDateString("es-AR",{day:"2-digit",month:"short",year:"numeric"});
 const card:React.CSSProperties={padding:18,background:"white",border:"1px solid #eee0d1",borderRadius:15};
@@ -21,10 +20,6 @@ export default function AdminPage(){
  const [busy,setBusy]=useState("");
  const [message,setMessage]=useState("Cargando administración…");
  const [filter,setFilter]=useState("");
- const [photoCollections,setPhotoCollections]=useState<PhotoCollection[]>([]);
- const [photoBusy,setPhotoBusy]=useState(false);
- const [photoMessage,setPhotoMessage]=useState("");
- const [photoProgress,setPhotoProgress]=useState("");
  async function load(){
   setMessage("Actualizando datos…");
   const [p,m]=await Promise.all([fetch("/api/admin/payments",{cache:"no-store"}),fetch("/api/admin/analytics",{cache:"no-store"})]);
@@ -33,7 +28,7 @@ export default function AdminPage(){
   if(!m.ok){setMessage(md.error||"No se pudieron cargar las estadísticas.");return;}
   setPayments(pd.payments||[]);setCampaign(pd.campaign||null);setMetrics(md);setMessage("");
  }
- useEffect(()=>{load().catch(()=>setMessage("No pudimos cargar la administración."));fetch("/api/international-recipes").then(r=>r.json()).then(data=>{const rows=(data.collections||[]) as PhotoCollection[];setPhotoCollections(rows);}).catch(()=>setPhotoMessage("No se pudo cargar el índice de colecciones."));},[]);
+ useEffect(()=>{load().catch(()=>setMessage("No pudimos cargar la administración."));},[]);
  async function review(paymentId:string,approve:boolean){
   const note=window.prompt(approve?"Nota interna (opcional):":"Motivo del rechazo (opcional):")||"";
   setBusy(paymentId);setMessage("");
@@ -42,36 +37,6 @@ export default function AdminPage(){
   if(!r.ok){setMessage(data.error||"No se pudo revisar el pago.");return;}
   setMessage(approve?"Pago aprobado y membresía activada.":"Pago rechazado; se liberó el cupo promocional si correspondía.");
   await load();
- }
- async function prepareRecipePhotos(){
-  if(!photoCollections.length||photoBusy)return;
-  const batchCount=photoCollections.reduce((sum,item)=>sum+Math.ceil(item.recipe_count/18),0);
-  setPhotoBusy(true);setPhotoMessage("");setPhotoProgress("Iniciando preparación automática…");
-  let completed=0,stored=0,notFound=0,skipped=0,failed=0;
-  try{
-   for(const collection of photoCollections){
-    const pages=Math.ceil(collection.recipe_count/18);
-    for(let page=1;page<=pages;page++){
-     setPhotoProgress(`Colección ${collection.name} · página ${page}/${pages} · lote ${completed+1} de ${batchCount}`);
-     try{
-      const response=await fetch("/api/admin/recipe-photos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({collection:collection.slug,page})});
-      const data=await response.json();
-      if(!response.ok)throw new Error(data.error||"No se pudo preparar este lote.");
-      stored+=Number(data.stored||0);notFound+=Number(data.notFound||0);skipped+=Number(data.skipped||0);
-      if(Array.isArray(data.errors))failed+=data.errors.length;
-     }catch(error){
-      failed++;
-      setPhotoMessage(`Hubo un problema en ${collection.name}, página ${page}: ${error instanceof Error?error.message:"error de conexión"}. El proceso continúa con el siguiente lote; podés volver a ejecutarlo para reintentar lo pendiente.`);
-     }
-     completed++;
-     setPhotoProgress(`Avance: ${completed} de ${batchCount} lotes · ${stored} fotos guardadas`);
-    }
-   }
-   setPhotoMessage(`Preparación automática finalizada. ${stored} fotografías guardadas · ${notFound} recetas sin fotografía con licencia verificable · ${skipped} ya estaban preparadas · ${failed} incidencias. Si hubo incidencias, podés ejecutar nuevamente para reintentar los lotes que quedaron pendientes.`);
-  }finally{
-   setPhotoBusy(false);
-   setPhotoProgress("");
-  }
  }
  async function togglePromo(){
   if(!campaign)return;
@@ -126,16 +91,7 @@ export default function AdminPage(){
      <button onClick={togglePromo} disabled={busy==="promo"} style={{padding:"11px 16px",border:0,borderRadius:9,background:campaign.active?"#a65f32":"#426b4c",color:"white",fontWeight:700}}>{campaign.active?"Pausar promoción":"Activar promoción"}</button>
     </div>
    </section>}
-   <section style={{...card,margin:"26px 0 18px"}}>
-    <h2 style={{margin:"0 0 8px",fontSize:21}}>Biblioteca de fotografías del recetario</h2>
-    <p style={muted}>Preparación automática de toda la biblioteca. Cocina Mágica recorre las colecciones y los lotes, busca fotografías con licencia verificable, las descarga y las guarda con sus créditos y fuentes. No tenés que elegir recetas, páginas ni colecciones.</p>
-    <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap"}}>
-     <div style={{flex:"1 1 220px"}}><strong style={{fontSize:24}}>{photoCollections.reduce((sum,item)=>sum+item.recipe_count,0).toLocaleString("es-AR")}</strong><div style={muted}>recetas incluidas en {photoCollections.length} colecciones</div></div>
-     <button onClick={prepareRecipePhotos} disabled={photoBusy||!photoCollections.length} style={{padding:"13px 18px",border:0,borderRadius:10,background:photoBusy?"#a99a8b":"#7d4b2c",color:"white",fontWeight:800,cursor:photoBusy?"wait":"pointer"}}>{photoBusy?"Preparando toda la biblioteca…":"Preparar todas las fotografías automáticamente"}</button>
-    </div>
-    {photoBusy&&<p role="status" style={{padding:11,background:"#fff1df",borderRadius:9,marginBottom:0}}>{photoProgress} · No cierres esta página mientras se ejecuta el proceso.</p>}
-    {photoMessage&&<p role="status" style={{padding:11,background:"#fff1df",borderRadius:9,marginBottom:0}}>{photoMessage}</p>}
-   </section>
+
    <h2 style={{fontSize:22}}>Solicitudes de pago ({pending.length} pendientes)</h2>
    {payments.length===0?<p>No hay solicitudes registradas.</p>:<div style={{display:"grid",gap:14}}>
     {payments.map(p=><article key={p.payment_id} style={card}>
