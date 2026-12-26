@@ -1,3 +1,4 @@
+import { franc } from "franc-min";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -156,6 +157,7 @@ export async function GET(request: NextRequest) {
         id: `archive:${row.collection || slug}:${row.slug || ""}`,
         slug: row.slug || "",
         title: row.title || "Receta sin título",
+        sourceLanguage: franc([row.title || "", body].join("\n"), { minLength: 30 }),
         collection: row.collection || slug,
         collectionName: row.collection_name || selected.name,
         culture: row.culture || selected.culture,
