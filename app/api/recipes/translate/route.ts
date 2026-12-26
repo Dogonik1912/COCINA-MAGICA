@@ -17,7 +17,7 @@ const languageCodes: Record<string, string> = {
   aze:"az", uzb:"uz", kaz:"kk", afr:"af", yor:"yo", hau:"ha", amh:"am", zul:"zu",
   isl:"is", gle:"ga", cym:"cy", glg:"gl", eus:"eu", mkd:"mk", bel:"be", bos:"bs",
   yue:"zh-CN", fil:"tl", jav:"jw", msa:"ms", mya:"my", khm:"km", lao:"lo",
-  sin:"si", hye:"hy", kat:"ka", sqi:"sq", mlt:"mt", lat:"la", aze:"az", uzn:"uz"
+  sin:"si", hye:"hy", kat:"ka", sqi:"sq", mlt:"mt", lat:"la", uzn:"uz"
 };
 
 type RecipeInput = {
