@@ -95,7 +95,7 @@ export default function RecetarioPage(){
   let active=true;
   const supabase=createClient();
   const ids=cards.map(recipe=>recipe.id);
-  supabase.from("recipe_photo_catalog").select("recipe_id,photo_url,credit,license").in("recipe_id",ids).then(({data,error})=>{
+  supabase.from("recipe_photo_catalog").select("recipe_id,photo_url,credit,license").in("recipe_id",ids).then(({data,error}: {data: Array<{recipe_id:string;photo_url:string|null;credit:string|null;license:string|null}> | null; error: unknown})=>{
    if(!active||error||!data)return;
    setPhotoById(old=>{
     const next={...old};
