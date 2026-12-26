@@ -55,7 +55,7 @@ function searchTerms(name: string) {
   return known?.length ? known : [name];
 }
 
-export type RecipePhotoMatch = { url: string; credit: string; license: string };
+export type RecipePhotoMatch = { url: string; credit: string; license: string; sourceUrl: string };
 
 export async function findRecipePhoto(name: string): Promise<RecipePhotoMatch | null> {
   const cleanName = name.trim().slice(0, 100);
@@ -90,8 +90,10 @@ export async function findRecipePhoto(name: string): Promise<RecipePhotoMatch | 
         const description = [metadata.ImageDescription?.value, metadata.ObjectName?.value, metadata.Categories?.value].filter(Boolean).join(" ");
         if (!isRelevant(page.title || "", description, term)) continue;
         const credit = (metadata.Artist?.value || metadata.Credit?.value || "Wikimedia Commons").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
-        const license = metadata.LicenseShortName?.value || "Ver licencia en Wikimedia Commons";
-        return { url, credit, license };
+        const license = metadata.LicenseShortName?.value;
+        if (!license) continue;
+        const sourceUrl = "https://commons.wikimedia.org/wiki/" + encodeURIComponent((page.title || "").replace(/ /g, "_"));
+        return { url, credit, license, sourceUrl };
       }
     } catch {
       // Si Commons no responde o no confirma una coincidencia, no se inventa una foto.
